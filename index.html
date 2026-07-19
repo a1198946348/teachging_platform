@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《UG建模》课程管理与评价平台</title>
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --primary: #1a5fdc;
+            --primary-dark: #1349b0;
+            --primary-light: #e8f0fe;
+            --success: #0d904f;
+            --success-light: #e6f7ee;
+            --success-bg: #d4f5e3;
+            --danger: #d93025;
+            --danger-light: #fce8e6;
+            --warning: #e8a020;
+            --bg: #f5f6f8;
+            --surface: #ffffff;
+            --text: #1a1a2e;
+            --text-secondary: #5a5d6e;
+            --border: #e0e3e8;
+            --border-light: #eef0f4;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+            --shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06);
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            background: linear-gradient(160deg, #f0f3f8 0%, #e8ecf2 30%, #f4f5f8 60%, #eef1f6 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            color: var(--text);
+            line-height: 1.6;
+            padding: 24px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1300px;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a3c6e 0%, #1a5fdc 40%, #1a6ff0 100%);
+            padding: 32px 40px 28px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: ''; position: absolute; top: -80px; right: -80px;
+            width: 260px; height: 260px; border-radius: 50%;
+            background: rgba(255,255,255,0.03); pointer-events: none;
+        }
+        .header::after {
+            content: ''; position: absolute; bottom: -60px; left: -60px;
+            width: 200px; height: 200px; border-radius: 50%;
+            background: rgba(255,255,255,0.025); pointer-events: none;
+        }
+        .header .icon-row { margin-bottom: 10px; position: relative; z-index: 1; }
+        .header .icon-row .cube-icon {
+            display: inline-block; width: 48px; height: 48px;
+            background: rgba(255,255,255,0.15); border-radius: 12px;
+            line-height: 48px; font-size: 26px;
+            backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2);
+        }
+        .header h1 {
+            font-size: 34px; font-weight: 700; color: #fff;
+            letter-spacing: 0.04em; position: relative; z-index: 1;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.15); margin: 0;
+        }
+        .header .subtitle {
+            font-size: 17px; color: rgba(255,255,255,0.88);
+            margin-top: 8px; font-weight: 400; letter-spacing: 0.06em;
+            position: relative; z-index: 1;
+        }
+
+        .main-content { padding: 28px 36px 32px; }
+
+        .task-bar {
+            display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+            margin-bottom: 10px; background: #fafbfc; border-radius: var(--radius);
+            padding: 18px 20px; border: 1px solid var(--border-light);
+        }
+        .task-bar .task-label { font-weight: 600; font-size: 15px; color: var(--text); }
+        .task-bar .task-label .dot {
+            display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+            background: var(--primary); margin-right: 6px; vertical-align: middle;
+        }
+        .task-select {
+            flex: 1; min-width: 220px; padding: 11px 16px; font-size: 16px;
+            border: 2px solid var(--border); border-radius: var(--radius-sm);
+            background: #fff; color: var(--text); cursor: pointer;
+            appearance: none; -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a5d6e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 14px center;
+            padding-right: 40px; outline: none;
+        }
+        .task-select:hover { border-color: #bcc5d4; }
+        .task-select:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(26,95,220,0.08); }
+
+        .btn {
+            padding: 11px 20px; font-size: 15px; font-weight: 600; border: none;
+            border-radius: var(--radius-sm); cursor: pointer; transition: all var(--transition);
+            white-space: nowrap; letter-spacing: 0.02em; font-family: inherit;
+            display: inline-flex; align-items: center; gap: 7px;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-add { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(26,95,220,0.25); }
+        .btn-add:hover { background: #1654c9; transform: translateY(-1px); }
+        .btn-delete { background: #fff; color: var(--danger); border: 2px solid #f5d5d2; }
+        .btn-delete:hover { background: #fff5f4; border-color: #e8b4ae; }
+        .btn-delete:disabled { opacity: 0.45; cursor: not-allowed; border-color: #e8e8e8; color: #aaa; }
+        .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--border); }
+        .btn-outline:hover { border-color: var(--primary); background: var(--primary-light); }
+        .btn-import { background: #fff; color: #5a3fb5; border: 2px solid #e0daf5; }
+        .btn-import:hover { background: #f8f6ff; border-color: #c5b8ee; }
+
+        .progress-section {
+            display: flex; align-items: center; gap: 14px;
+            margin-bottom: 20px; padding: 14px 18px;
+            background: #fafdfb; border-radius: var(--radius-sm);
+            border: 1px solid #e2efe6; flex-wrap: wrap;
+        }
+        .progress-bar-outer {
+            flex: 1; min-width: 150px; height: 14px; background: #e9ecef;
+            border-radius: 10px; overflow: hidden;
+        }
+        .progress-bar-inner {
+            height: 100%; background: linear-gradient(90deg,#2ea85a,#3cc96b);
+            border-radius: 10px; transition: width 0.5s; min-width: 0;
+        }
+        .progress-count { font-weight: 700; font-size: 15px; color: #2ea85a; }
+        .progress-count.zero { color: #999; }
+
+        .table-wrapper {
+            border-radius: var(--radius); border: 1px solid var(--border-light);
+            overflow: hidden; box-shadow: var(--shadow-sm); max-height: 58vh;
+            overflow-y: auto; position: relative;
+        }
+        .table-wrapper::-webkit-scrollbar { width: 8px; }
+        .table-wrapper::-webkit-scrollbar-track { background: #f9fafb; border-radius: 4px; }
+        .table-wrapper::-webkit-scrollbar-thumb { background: #d0d5dc; border-radius: 4px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 16px; table-layout: fixed; min-width: 700px; }
+        thead { position: sticky; top: 0; z-index: 10; }
+        thead th {
+            background: #f7f8fa; color: #4a4d5c; font-weight: 700; font-size: 14px;
+            text-transform: uppercase; letter-spacing: 0.05em; padding: 16px 14px;
+            border-bottom: 2px solid #e0e3e8; text-align: center;
+        }
+        thead th.col-id { width: 15%; }
+        thead th.col-class { width: 22%; }
+        thead th.col-name { width: 18%; }
+        thead th.col-gender { width: 10%; }
+        thead th.col-status { width: 35%; }
+
+        tbody td { padding: 15px 14px; border-bottom: 1px solid #eef0f4; text-align: center; }
+        tbody tr { transition: all 0.25s; background: #fff; }
+        tbody tr:hover { background: #f9fafc; }
+        tbody tr.completed { background: #f2faf6 !important; box-shadow: inset 4px 0 0 #2ea85a; }
+        tbody tr.completed:hover { background: #e8f7ee !important; }
+
+        .student-name {
+            font-weight: 600; color: #1a5fdc; cursor: pointer; padding: 6px 10px;
+            border-radius: 6px; display: inline-block; transition: all var(--transition);
+        }
+        .student-name:hover { background: #e8f0fe; transform: translateY(-1px); }
+        .status-badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; }
+        .status-done { background: #d4f5e3; color: #1a6b3c; }
+        .status-pending { background: #f5f5f7; color: #8a8d9a; }
+
+        .bottom-section { margin-top: 24px; display: flex; gap: 20px; flex-wrap: wrap; }
+        .add-student-form {
+            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+            padding: 16px 18px; background: #fafbfc; border-radius: var(--radius);
+            border: 1px solid var(--border-light); flex: 1; min-width: 500px;
+        }
+        .add-student-form input, .add-student-form select {
+            padding: 10px 12px; font-size: 15px; border: 2px solid var(--border);
+            border-radius: 6px; background: #fff; color: var(--text);
+            outline: none;
+        }
+        .add-student-form input:focus, .add-student-form select:focus {
+            border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,95,220,0.06);
+        }
+        .add-student-form .input-id { width: 110px; }
+        .add-student-form .input-class { width: 130px; }
+        .add-student-form .input-name { width: 100px; }
+        .add-student-form .select-gender { width: 80px; }
+        .btn-add-student { background: #2ea85a; color: #fff; padding: 10px 16px; }
+        .btn-add-student:hover { background: #268c4b; }
+
+        .import-area { display: flex; gap: 10px; align-items: center; }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            z-index: 1000; display: flex; align-items: center; justify-content: center;
+        }
+        .modal-overlay.hidden { display: none; }
+        .modal-dialog {
+            background: #fff; border-radius: var(--radius-lg); padding: 28px 30px;
+            width: 90%; max-width: 700px; box-shadow: var(--shadow-lg);
+        }
+        .modal-dialog h3 { font-size: 20px; margin-bottom: 6px; }
+        .modal-dialog textarea { width: 100%; height: 240px; padding: 16px; border: 2px solid var(--border); border-radius: var(--radius-sm); }
+        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 18px; }
+        .btn-cancel { background: #f5f5f7; color: #555; border: 1px solid #e0e0e0; }
+        .btn-confirm { background: var(--primary); color: #fff; }
+
+        .toast {
+            position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+            z-index: 2000; padding: 14px 28px; border-radius: 30px;
+            font-weight: 600; font-size: 15px; box-shadow: 0 8px 28px rgba(0,0,0,0.18);
+            animation: toastIn 0.35s ease; pointer-events: none;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            to { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+        .toast.success { background: #1a6b3c; color: #fff; }
+        .toast.info { background: #1a3c6e; color: #fff; }
+        .toast.warning { background: #e8a020; color: #1a1a1a; }
+        .toast.error { background: #d93025; color: #fff; }
+
+        .empty-state { text-align: center; padding: 48px 20px; color: #aaa; }
+        .empty-state .empty-icon { font-size: 56px; margin-bottom: 14px; opacity: 0.5; }
+
+        @media (max-width: 900px) {
+            .header h1 { font-size: 24px; }
+            .header .subtitle { font-size: 14px; }
+            .main-content { padding: 16px 12px; }
+            .task-bar { flex-direction: column; align-items: stretch; }
+            .add-student-form { flex-direction: column; align-items: stretch; min-width: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <div class="icon-row"><span class="cube-icon">📐</span></div>
+            <h1>《UG建模》课程管理与评价平台</h1>
+            <p class="subtitle">嘉禾县职业中等专业学校 · 数控专业教研组</p>
+        </div>
+
+        <div class="main-content">
+            <div class="task-bar">
+                <span class="task-label"><span class="dot"></span>当前任务</span>
+                <select class="task-select" id="taskSelect">
+                    <option value="">-- 请先添加任务 --</option>
+                </select>
+                <button class="btn btn-add" id="btnAddTask">＋ 添加任务</button>
+                <button class="btn btn-delete" id="btnDeleteTask" disabled>🗑 删除任务</button>
+            </div>
+
+            <div class="progress-section">
+                <span class="progress-label">📊 完成进度</span>
+                <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width: 0%;"></div></div>
+                <span class="progress-count zero" id="progressCount">0 / 0</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="col-id">学号</th>
+                            <th class="col-class">班级</th>
+                            <th class="col-name">姓名</th>
+                            <th class="col-gender">性别</th>
+                            <th class="col-status">完成状态</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">
+                    <div class="empty-icon">📋</div>
+                    <p>暂无学生数据</p>
+                </div>
+            </div>
+
+            <div class="bottom-section">
+                <div class="add-student-form" id="singleAddForm">
+                    <span class="form-label">➕ 单个添加：</span>
+                    <input type="text" class="input-id" id="inputId" placeholder="学号">
+                    <input type="text" class="input-class" id="inputClass" placeholder="班级">
+                    <input type="text" class="input-name" id="inputName" placeholder="姓名">
+                    <select class="select-gender" id="inputGender">
+                        <option value="">性别</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                    <button class="btn btn-add-student" id="btnAddStudent">添加学生</button>
+                </div>
+                <div class="import-area">
+                    <button class="btn btn-import" id="btnImport">📥 批量导入学生</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="importModal">
+        <div class="modal-dialog">
+            <h3>📥 批量导入学生</h3>
+            <p class="modal-hint">每行一个学生，格式：<code>学号, 班级, 姓名, 性别</code></p>
+            <textarea id="importTextarea" placeholder="2024001, 数控2301班, 张三, 男&#10;2024002, 数控2301班, 李四, 女"></textarea>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" id="btnCancelImport">取消</button>
+                <button class="btn btn-confirm" id="btnConfirmImport">确认导入</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        // ========== 唯一的 Supabase 客户端 ==========
+        const supabaseUrl = 'https://ldrgbrmzmrrvrjzwzudo.supabase.co';
+        const supabaseKey = 'sb_publishable_fePVeA6dTxCY0rxY9NM7Ww_N-SzuXao';
+        const myClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        // ========== 全局状态 ==========
+        let tasks = [];
+        let students = [];
+        let completions = {};
+        let currentTask = null;
+
+        const $ = (id) => document.getElementById(id);
+
+        // ========== 辅助函数 ==========
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            $('toastContainer').appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.35s';
+                setTimeout(() => toast.remove(), 350);
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ========== 数据加载 ==========
+        async function loadFromCloud() {
+            const { data: taskData } = await myClient.from('tasks').select('name');
+            if (taskData) tasks = taskData.map(t => t.name);
+
+            const { data: stuData } = await myClient.from('students').select('*');
+            if (stuData) students = stuData.map(s => ({
+                id: s.student_id,
+                class: s.class || '',
+                name: s.name,
+                gender: s.gender
+            }));
+
+            if (currentTask) {
+                const { data: compData } = await myClient
+                    .from('completions')
+                    .select('student_id, is_completed')
+                    .eq('task_name', currentTask);
+                if (compData) {
+                    completions[currentTask] = {};
+                    compData.forEach(c => completions[currentTask][c.student_id] = c.is_completed);
+                }
+            }
+        }
+
+        // ========== 界面渲染 ==========
+        function renderTaskSelect() {
+            const select = $('taskSelect');
+            select.innerHTML = '';
+            if (tasks.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = '-- 请先添加任务 --';
+                select.appendChild(opt);
+            } else {
+                tasks.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    select.appendChild(opt);
+                });
+                if (currentTask && tasks.includes(currentTask)) {
+                    select.value = currentTask;
+                } else if (tasks.length > 0) {
+                    select.value = tasks[0];
+                    currentTask = tasks[0];
+                } else {
+                    currentTask = null;
+                }
+            }
+            $('btnDeleteTask').disabled = !currentTask;
+        }
+
+        function renderTable() {
+            const tbody = $('tableBody');
+            tbody.innerHTML = '';
+            if (students.length === 0) {
+                $('emptyState').style.display = 'block';
+                document.querySelector('.table-wrapper table').style.display = 'none';
+                return;
+            }
+            $('emptyState').style.display = 'none';
+            document.querySelector('.table-wrapper table').style.display = '';
+            students.forEach(s => {
+                const done = currentTask && completions[currentTask] && completions[currentTask][s.id];
+                const tr = document.createElement('tr');
+                if (done) tr.className = 'completed';
+                tr.innerHTML = `
+                    <td><strong>${escapeHtml(s.id)}</strong></td>
+                    <td>${escapeHtml(s.class)}</td>
+                    <td><span class="student-name" data-id="${s.id}">${escapeHtml(s.name)}</span></td>
+                    <td>${escapeHtml(s.gender)}</td>
+                    <td>${done ? '<span class="status-badge status-done"><span class="check-icon"></span> 已完成</span>' : '<span class="status-badge status-pending"><span class="dot-icon"></span> 未完成</span>'}</td>
+                `;
+                tr.addEventListener('click', (e) => {
+                    if (e.target.closest('.student-name')) return;
+                    const span = tr.querySelector('.student-name');
+                    if (span) toggleCompletion(span.dataset.id);
+                });
+                tr.style.cursor = 'pointer';
+                tbody.appendChild(tr);
+            });
+            document.querySelectorAll('.student-name').forEach(span => {
+                span.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleCompletion(span.dataset.id);
+                });
+            });
+        }
+
+        function updateProgress() {
+            const total = students.length;
+            if (!currentTask || total === 0) {
+                $('progressBar').style.width = '0%';
+                $('progressCount').textContent = '0 / 0';
+                $('progressCount').classList.add('zero');
+                return;
+            }
+            let done = 0;
+            students.forEach(s => {
+                if (completions[currentTask] && completions[currentTask][s.id]) done++;
+            });
+            const percent = Math.round((done / total) * 100);
+            $('progressBar').style.width = percent + '%';
+            $('progressCount').textContent = `${done} / ${total}`;
+            $('progressCount').classList.toggle('zero', done === 0);
+        }
+
+        // ========== 核心操作 ==========
+        async function addTask() {
+            const name = prompt('请输入新任务名称：', '');
+            if (!name || !name.trim()) return;
+            const trimmed = name.trim();
+            if (tasks.includes(trimmed)) { showToast('任务已存在', 'warning'); return; }
+            const { error } = await myClient.from('tasks').insert({ name: trimmed });
+            if (error) { showToast('添加失败：' + error.message, 'error'); return; }
+            tasks.push(trimmed);
+            currentTask = trimmed;
+            renderTaskSelect();
+            renderTable();
+            updateProgress();
+            showToast('任务已添加', 'success');
+        }
+
+        async function deleteTask() {
+            if (!currentTask) { showToast('没有可删除的任务', 'warning'); return; }
+            if (!confirm(`确定删除任务「${currentTask}」吗？`)) return;
+            const { error } = await myClient.from('tasks').delete().eq('name', currentTask);
+            if (error) { showToast('删除失败：' + error.message, 'error'); return; }
+            tasks = tasks.filter(t => t !== currentTask);
+            currentTask = tasks.length > 0 ? tasks[0] : null;
+            renderTaskSelect();
+            renderTable();
+            updateProgress();
+            showToast('任务已删除', 'info');
+        }
+
+        async function toggleCompletion(studentId) {
+            if (!currentTask) { showToast('请先选择一个任务', 'warning'); return; }
+            const currentStatus = completions[currentTask]?.[studentId] || false;
+            const newStatus = !currentStatus;
+
+            const { error } = await myClient.from('completions').upsert({
+                task_name: currentTask,
+                student_id: studentId,
+                is_completed: newStatus
+            }, { onConflict: 'task_name,student_id' });
+            if (error) { showToast('操作失败：' + error.message, 'error'); return; }
+
+            if (!completions[currentTask]) completions[currentTask] = {};
+            completions[currentTask][studentId] = newStatus;
+            renderTable();
+            updateProgress();
+            const stu = students.find(s => s.id === studentId);
+            const name = stu ? stu.name : studentId;
+            showToast(`${name}：${newStatus ? '已完成' : '未完成'}`, newStatus ? 'success' : 'info');
+        }
+
+        async function addSingleStudent() {
+            const id = $('inputId').value.trim();
+            const cls = $('inputClass').value.trim();
+            const name = $('inputName').value.trim();
+            const gender = $('inputGender').value;
+            if (!id || !name || !gender) { showToast('请填写完整信息', 'warning'); return; }
+
+            const { error } = await myClient.from('students').upsert({
+                student_id: id, class: cls, name, gender
+            }, { onConflict: 'student_id' });
+            if (error) { showToast('添加失败：' + error.message, 'error'); return; }
+
+            const exist = students.find(s => s.id === id);
+            if (exist) {
+                exist.class = cls; exist.name = name; exist.gender = gender;
+            } else {
+                students.push({ id, class: cls, name, gender });
+            }
+            renderTable();
+            updateProgress();
+            $('inputId').value = ''; $('inputClass').value = ''; $('inputName').value = ''; $('inputGender').value = '';
+            $('inputId').focus();
+            showToast(exist ? '学生信息已更新' : '学生已添加', 'success');
+        }
+
+        async function batchImport(text) {
+            const lines = text.split('\n').filter(l => l.trim());
+            let count = 0;
+            for (let line of lines) {
+                const parts = line.split(',').map(p => p.trim());
+                if (parts.length < 4) continue;
+                const [id, cls, name, gender] = parts;
+                const { error } = await myClient.from('students').upsert({
+                    student_id: id, class: cls, name, gender
+                }, { onConflict: 'student_id' });
+                if (error) continue;
+                const exist = students.find(s => s.id === id);
+                if (exist) { exist.class = cls; exist.name = name; exist.gender = gender; }
+                else students.push({ id, class: cls, name, gender });
+                count++;
+            }
+            renderTable();
+            updateProgress();
+            showToast(`成功导入/更新 ${count} 名学生`, 'success');
+        }
+
+        // Modal 控制
+        function openModal() { $('importModal').classList.remove('hidden'); $('importTextarea').focus(); }
+        function closeModal() { $('importModal').classList.add('hidden'); }
+
+        // ========== 事件绑定 ==========
+        $('btnAddTask').addEventListener('click', addTask);
+        $('btnDeleteTask').addEventListener('click', deleteTask);
+        $('taskSelect').addEventListener('change', async function() {
+            currentTask = this.value || null;
+            if (currentTask) {
+                const { data } = await myClient.from('completions')
+                    .select('student_id, is_completed').eq('task_name', currentTask);
+                if (data) {
+                    completions[currentTask] = {};
+                    data.forEach(c => completions[currentTask][c.student_id] = c.is_completed);
+                }
+            }
+            renderTable();
+            updateProgress();
+            $('btnDeleteTask').disabled = !currentTask;
+        });
+        $('btnAddStudent').addEventListener('click', addSingleStudent);
+        $('btnImport').addEventListener('click', openModal);
+        $('btnCancelImport').addEventListener('click', closeModal);
+        $('btnConfirmImport').addEventListener('click', () => {
+            batchImport($('importTextarea').value);
+            closeModal();
+        });
+        $('importModal').addEventListener('click', (e) => {
+            if (e.target === $('importModal')) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !$('importModal').classList.contains('hidden')) closeModal();
+        });
+
+        // ========== 启动 ==========
+        (async () => {
+            try {
+                await loadFromCloud();
+                if (tasks.length > 0) currentTask = tasks[0];
+                renderTaskSelect();
+                renderTable();
+                updateProgress();
+                console.log('✅ Supabase 平台已启动');
+            } catch (err) {
+                console.error('初始化失败:', err);
+                showToast('连接数据库失败，请检查网络或配置', 'error');
+            }
+        })();
+    </script>
+</body>
+</html>
