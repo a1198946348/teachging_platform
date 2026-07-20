@@ -1,622 +1,1270 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>《UG建模》课程管理与评价平台</title>
-    <!-- Supabase SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        :root {
-            --primary: #1a5fdc;
-            --primary-dark: #1349b0;
-            --primary-light: #e8f0fe;
-            --success: #0d904f;
-            --success-light: #e6f7ee;
-            --success-bg: #d4f5e3;
-            --danger: #d93025;
-            --danger-light: #fce8e6;
-            --warning: #e8a020;
-            --bg: #f5f6f8;
-            --surface: #ffffff;
-            --text: #1a1a2e;
-            --text-secondary: #5a5d6e;
-            --border: #e0e3e8;
-            --border-light: #eef0f4;
-            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-            --shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
-            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.06);
-            --radius-sm: 8px;
-            --radius: 12px;
-            --radius-lg: 16px;
-            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>《UG建模》课程管理与评价平台</title>
+  <link rel="dns-prefetch" href="https://ldrgbrmzmrrvrjzwzudo.supabase.co">
+  <link rel="preconnect" href="https://ldrgbrmzmrrvrjzwzudo.supabase.co">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #3b82f6; --primary-dark: #1d4ed8; --primary-light: #dbeafe;
+      --success: #10b981; --success-light: #d1fae5;
+      --warning: #f59e0b; --warning-light: #fef3c7;
+      --danger: #ef4444; --danger-light: #fee2e2;
+      --bg: #f0f4f8; --surface: #ffffff;
+      --text: #1e293b; --text-secondary: #64748b;
+      --border: #e2e8f0; --radius: 16px; --shadow: 0 4px 20px rgba(0,0,0,0.05);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+      background: linear-gradient(135deg, #f0f5ff 0%, #e9eff7 100%);
+      min-height:100vh; color: var(--text);
+    }
+    .app { max-width:1440px; margin:0 auto; padding:20px; }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+    .title-section {
+      text-align:center; margin-bottom:30px; padding:30px 0;
+      background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+      color: white; border-radius: var(--radius);
+      box-shadow: 0 8px 20px rgba(59,130,246,0.3);
+    }
+    .title-section h1 { font-size:40px; font-weight:800; letter-spacing:1px; }
+    .title-section p { font-size:18px; opacity:0.9; margin-top:8px; }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-            background: linear-gradient(160deg, #f0f3f8 0%, #e8ecf2 30%, #f4f5f8 60%, #eef1f6 100%);
-            background-attachment: fixed;
-            min-height: 100vh;
-            color: var(--text);
-            line-height: 1.6;
-            padding: 24px 20px;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-        }
+    .tabs { display:flex; gap:10px; margin-bottom:25px; flex-wrap:wrap; justify-content:center; }
+    .tab-btn {
+      padding:12px 28px; border:none; background: rgba(255,255,255,0.7);
+      font-size:16px; font-weight:600; color: var(--text-secondary);
+      cursor:pointer; border-radius: 30px; transition: 0.3s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .tab-btn.active { background: var(--primary); color: white; box-shadow: 0 6px 14px rgba(59,130,246,0.3); transform: translateY(-2px); }
+    .tab-content { display:none; }
+    .tab-content.active { display:block; animation: fadeIn 0.3s; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
 
-        .container {
-            width: 100%;
-            max-width: 1300px;
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-lg);
-            overflow: hidden;
-            border: 1px solid var(--border-light);
-        }
+    .card {
+      background: var(--surface); border-radius: var(--radius);
+      padding:24px; margin-bottom:24px; box-shadow: var(--shadow);
+      border:1px solid var(--border);
+    }
+    .card h3 { font-size:20px; color: var(--primary-dark); margin-bottom:20px; display:flex; align-items:center; gap:10px; }
+    .flex-row { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+    .btn {
+      padding:10px 20px; border:none; border-radius: 30px; cursor:pointer;
+      font-weight:600; font-size:14px; transition: 0.3s;
+      display:inline-flex; align-items:center; gap:6px;
+    }
+    .btn-primary { background: var(--primary); color:white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color:white; }
+    .btn-warning { background: var(--warning); color:white; }
+    .btn-danger { background: var(--danger); color:white; }
+    .btn-outline { background:white; border:2px solid var(--primary); color:var(--primary); }
+    .btn-sm { padding:6px 14px; font-size:13px; }
 
-        .header {
-            background: linear-gradient(135deg, #1a3c6e 0%, #1a5fdc 40%, #1a6ff0 100%);
-            padding: 32px 40px 28px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
-        .header::before {
-            content: ''; position: absolute; top: -80px; right: -80px;
-            width: 260px; height: 260px; border-radius: 50%;
-            background: rgba(255,255,255,0.03); pointer-events: none;
-        }
-        .header::after {
-            content: ''; position: absolute; bottom: -60px; left: -60px;
-            width: 200px; height: 200px; border-radius: 50%;
-            background: rgba(255,255,255,0.025); pointer-events: none;
-        }
-        .header .icon-row { margin-bottom: 10px; position: relative; z-index: 1; }
-        .header .icon-row .cube-icon {
-            display: inline-block; width: 48px; height: 48px;
-            background: rgba(255,255,255,0.15); border-radius: 12px;
-            line-height: 48px; font-size: 26px;
-            backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2);
-        }
-        .header h1 {
-            font-size: 34px; font-weight: 700; color: #fff;
-            letter-spacing: 0.04em; position: relative; z-index: 1;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.15); margin: 0;
-        }
-        .header .subtitle {
-            font-size: 17px; color: rgba(255,255,255,0.88);
-            margin-top: 8px; font-weight: 400; letter-spacing: 0.06em;
-            position: relative; z-index: 1;
-        }
+    input, select, textarea {
+      padding:10px 14px; border:1px solid var(--border); border-radius:8px;
+      font-size:14px; background: #f8fafc; transition:0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow:0 0 0 3px rgba(59,130,246,0.1);
+    }
+    .grid-3 { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap:16px; }
+    .grid-2 { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px,1fr)); gap:16px; }
+    .student-box {
+      background: #fff; border:1px solid var(--border); border-radius:12px;
+      padding:16px; text-align:center; cursor:pointer; transition: 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .student-box:hover { transform: translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,0.1); }
+    .student-box.completed { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border-color: #6ee7b7; }
 
-        .main-content { padding: 28px 36px 32px; }
+    .rank-grid {
+      display:grid;
+      grid-template-columns: 55px 1fr 65px 85px;
+      gap: 12px;
+      align-items: center;
+      padding: 0 8px;
+      max-width: 340px;
+    }
+    .rank-header {
+      font-weight:600; color: var(--text-secondary);
+      border-bottom:2px solid var(--border);
+      padding:10px 0;
+      margin-bottom:4px;
+    }
+    .rank-item {
+      padding:10px 0;
+      border-bottom:1px solid var(--border);
+    }
+    .rank-item:last-child { border-bottom:none; }
+    .rank-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-        .task-bar {
-            display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-            margin-bottom: 10px; background: #fafbfc; border-radius: var(--radius);
-            padding: 18px 20px; border: 1px solid var(--border-light);
-        }
-        .task-bar .task-label { font-weight: 600; font-size: 15px; color: var(--text); }
-        .task-bar .task-label .dot {
-            display: inline-block; width: 8px; height: 8px; border-radius: 50%;
-            background: var(--primary); margin-right: 6px; vertical-align: middle;
-        }
-        .task-select {
-            flex: 1; min-width: 220px; padding: 11px 16px; font-size: 16px;
-            border: 2px solid var(--border); border-radius: var(--radius-sm);
-            background: #fff; color: var(--text); cursor: pointer;
-            appearance: none; -webkit-appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235a5d6e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-            background-repeat: no-repeat; background-position: right 14px center;
-            padding-right: 40px; outline: none;
-        }
-        .task-select:hover { border-color: #bcc5d4; }
-        .task-select:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(26,95,220,0.08); }
+    .modal {
+      position:fixed; top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.5); display:flex; align-items:center;
+      justify-content:center; z-index:1000; backdrop-filter: blur(4px);
+    }
+    .modal-content {
+      background:white; border-radius:24px; padding:30px; width:90%;
+      max-width:600px; max-height:85vh; overflow-y:auto; position:relative;
+    }
+    .modal-close { position:absolute; top:12px; right:16px; font-size:24px; cursor:pointer; color:#94a3b8; }
+    .hidden { display:none !important; }
+    .slider-row { display:flex; align-items:center; gap:12px; margin:14px 0; }
+    .slider-row label { width:140px; font-weight:600; font-size:15px; }
+    input[type=range] { flex:1; accent-color:var(--primary); }
+    .timer-display {
+      font-size:56px; font-weight:800; text-align:center;
+      background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+      padding:12px 30px; border-radius:16px; margin:20px auto;
+      display:inline-block; letter-spacing:2px; color: var(--primary-dark);
+    }
+    .stat-card {
+      background: white; border-radius:16px; padding:16px; display:flex;
+      align-items:center; gap:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+      flex:1; min-width:120px;
+    }
+    .stat-card .icon { font-size:24px; color: var(--primary); }
+    .dim-bar-item { display:flex; align-items:center; gap:8px; margin:6px 0; }
+    .dim-bar-bg { flex:1; height:10px; background:#e5e7eb; border-radius:5px; overflow:hidden; }
+    .dim-bar-fill { height:100%; background:var(--primary); border-radius:5px; transition: width 0.3s; }
 
-        .btn {
-            padding: 11px 20px; font-size: 15px; font-weight: 600; border: none;
-            border-radius: var(--radius-sm); cursor: pointer; transition: all var(--transition);
-            white-space: nowrap; letter-spacing: 0.02em; font-family: inherit;
-            display: inline-flex; align-items: center; gap: 7px;
-        }
-        .btn:active { transform: scale(0.96); }
-        .btn-add { background: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(26,95,220,0.25); }
-        .btn-add:hover { background: #1654c9; transform: translateY(-1px); }
-        .btn-delete { background: #fff; color: var(--danger); border: 2px solid #f5d5d2; }
-        .btn-delete:hover { background: #fff5f4; border-color: #e8b4ae; }
-        .btn-delete:disabled { opacity: 0.45; cursor: not-allowed; border-color: #e8e8e8; color: #aaa; }
-        .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--border); }
-        .btn-outline:hover { border-color: var(--primary); background: var(--primary-light); }
-        .btn-import { background: #fff; color: #5a3fb5; border: 2px solid #e0daf5; }
-        .btn-import:hover { background: #f8f6ff; border-color: #c5b8ee; }
+    .pair-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:16px; }
+    .pair-card {
+      background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+      border:1px solid #bae6fd; border-radius:16px; padding:16px;
+      display:flex; align-items:center; gap:10px; flex-wrap:nowrap;
+      height: 90px;
+      overflow: hidden;
+      transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+      box-sizing: border-box;
+    }
+    .pair-card.excellent {
+      background: linear-gradient(135deg, #fef3c7, #fde68a);
+      border-color: #fbbf24;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+    .pair-badge {
+      display: inline-block;
+      width: 65px;
+      text-align: center;
+      font-size: 14px;
+      color: white;
+      background: #e5e7eb;
+      border-radius: 12px;
+      padding: 2px 0;
+    }
+    .pair-badge.excellent { background: #f59e0b; }
 
-        .progress-section {
-            display: flex; align-items: center; gap: 14px;
-            margin-bottom: 20px; padding: 14px 18px;
-            background: #fafdfb; border-radius: var(--radius-sm);
-            border: 1px solid #e2efe6; flex-wrap: wrap;
-        }
-        .progress-bar-outer {
-            flex: 1; min-width: 150px; height: 14px; background: #e9ecef;
-            border-radius: 10px; overflow: hidden;
-        }
-        .progress-bar-inner {
-            height: 100%; background: linear-gradient(90deg,#2ea85a,#3cc96b);
-            border-radius: 10px; transition: width 0.5s; min-width: 0;
-        }
-        .progress-count { font-weight: 700; font-size: 15px; color: #2ea85a; }
-        .progress-count.zero { color: #999; }
+    .form-row { display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:nowrap; }
+    .form-row label { width:90px; font-weight:600; text-align:right; white-space:nowrap; }
+    .form-row input, .form-row textarea { flex:1; min-width:0; }
+    .criteria-table { width:100%; border-collapse:collapse; margin-bottom:15px; }
+    .criteria-table th, .criteria-table td { padding:10px; border:1px solid #e2e8f0; text-align:center; }
+    .criteria-table th { background: #f8fafc; }
+    .profile-section { display:flex; gap:20px; }
+    .profile-left { width:320px; display:flex; flex-direction:column; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border-radius:16px; padding:20px; max-height:70vh; overflow-y:auto; }
+    .profile-right { flex:1; background:white; border-radius:16px; padding:20px; }
+    .info-card { background: linear-gradient(135deg, #e0f2fe, #bae6fd); border-radius:12px; padding:15px; display:flex; align-items:center; gap:15px; margin-bottom:20px; }
+    .info-card .name { font-size:24px; font-weight:800; color: var(--primary-dark); }
+    .info-card .detail { color: var(--text-secondary); display:flex; gap:20px; flex-wrap:wrap; }
+    .charts-row { display:flex; gap:20px; margin-bottom:20px; }
+    .charts-row > div { flex:1; min-width: 0; }
 
-        .table-wrapper {
-            border-radius: var(--radius); border: 1px solid var(--border-light);
-            overflow: hidden; box-shadow: var(--shadow-sm); max-height: 58vh;
-            overflow-y: auto; position: relative;
-        }
-        .table-wrapper::-webkit-scrollbar { width: 8px; }
-        .table-wrapper::-webkit-scrollbar-track { background: #f9fafb; border-radius: 4px; }
-        .table-wrapper::-webkit-scrollbar-thumb { background: #d0d5dc; border-radius: 4px; }
+    .completed-student-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 8px 14px; border-radius: 20px; background: #d1fae5;
+      color: #065f46; font-weight: 600; font-size: 14px; margin: 4px;
+    }
+    .score-detail-dims {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px;
+    }
+    .score-detail-dims span {
+      background: var(--primary-light); padding: 2px 8px;
+      border-radius: 20px; font-size: 12px; white-space: nowrap;
+    }
+    .advice-box {
+      background: #f0fdf4; border-left: 4px solid #22c55e;
+      padding: 16px; border-radius: 8px; margin-top: 20px;
+      font-size: 14px; line-height: 1.6; color: #14532d;
+    }
+    .img-upload-area { display:flex; align-items:center; gap:10px; }
+    .img-preview { max-width:200px; max-height:120px; border-radius:8px; margin-top:10px; display:none; }
+    .task-desc { white-space: pre-wrap; }
+    .edit-icon { cursor:pointer; color: var(--primary); font-size:18px; margin-left:10px; }
 
-        table { width: 100%; border-collapse: collapse; font-size: 16px; table-layout: fixed; min-width: 700px; }
-        thead { position: sticky; top: 0; z-index: 10; }
-        thead th {
-            background: #f7f8fa; color: #4a4d5c; font-weight: 700; font-size: 14px;
-            text-transform: uppercase; letter-spacing: 0.05em; padding: 16px 14px;
-            border-bottom: 2px solid #e0e3e8; text-align: center;
-        }
-        thead th.col-id { width: 15%; }
-        thead th.col-class { width: 22%; }
-        thead th.col-name { width: 18%; }
-        thead th.col-gender { width: 10%; }
-        thead th.col-status { width: 35%; }
-
-        tbody td { padding: 15px 14px; border-bottom: 1px solid #eef0f4; text-align: center; }
-        tbody tr { transition: all 0.25s; background: #fff; }
-        tbody tr:hover { background: #f9fafc; }
-        tbody tr.completed { background: #f2faf6 !important; box-shadow: inset 4px 0 0 #2ea85a; }
-        tbody tr.completed:hover { background: #e8f7ee !important; }
-
-        .student-name {
-            font-weight: 600; color: #1a5fdc; cursor: pointer; padding: 6px 10px;
-            border-radius: 6px; display: inline-block; transition: all var(--transition);
-        }
-        .student-name:hover { background: #e8f0fe; transform: translateY(-1px); }
-        .status-badge { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 20px; font-weight: 600; font-size: 14px; }
-        .status-done { background: #d4f5e3; color: #1a6b3c; }
-        .status-pending { background: #f5f5f7; color: #8a8d9a; }
-
-        .bottom-section { margin-top: 24px; display: flex; gap: 20px; flex-wrap: wrap; }
-        .add-student-form {
-            display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-            padding: 16px 18px; background: #fafbfc; border-radius: var(--radius);
-            border: 1px solid var(--border-light); flex: 1; min-width: 500px;
-        }
-        .add-student-form input, .add-student-form select {
-            padding: 10px 12px; font-size: 15px; border: 2px solid var(--border);
-            border-radius: 6px; background: #fff; color: var(--text);
-            outline: none;
-        }
-        .add-student-form input:focus, .add-student-form select:focus {
-            border-color: var(--primary); box-shadow: 0 0 0 3px rgba(26,95,220,0.06);
-        }
-        .add-student-form .input-id { width: 110px; }
-        .add-student-form .input-class { width: 130px; }
-        .add-student-form .input-name { width: 100px; }
-        .add-student-form .select-gender { width: 80px; }
-        .btn-add-student { background: #2ea85a; color: #fff; padding: 10px 16px; }
-        .btn-add-student:hover { background: #268c4b; }
-
-        .import-area { display: flex; gap: 10px; align-items: center; }
-
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
-            z-index: 1000; display: flex; align-items: center; justify-content: center;
-        }
-        .modal-overlay.hidden { display: none; }
-        .modal-dialog {
-            background: #fff; border-radius: var(--radius-lg); padding: 28px 30px;
-            width: 90%; max-width: 700px; box-shadow: var(--shadow-lg);
-        }
-        .modal-dialog h3 { font-size: 20px; margin-bottom: 6px; }
-        .modal-dialog textarea { width: 100%; height: 240px; padding: 16px; border: 2px solid var(--border); border-radius: var(--radius-sm); }
-        .modal-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 18px; }
-        .btn-cancel { background: #f5f5f7; color: #555; border: 1px solid #e0e0e0; }
-        .btn-confirm { background: var(--primary); color: #fff; }
-
-        .toast {
-            position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
-            z-index: 2000; padding: 14px 28px; border-radius: 30px;
-            font-weight: 600; font-size: 15px; box-shadow: 0 8px 28px rgba(0,0,0,0.18);
-            animation: toastIn 0.35s ease; pointer-events: none;
-        }
-        @keyframes toastIn {
-            from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
-            to { opacity: 1; transform: translateX(-50%) translateY(0); }
-        }
-        .toast.success { background: #1a6b3c; color: #fff; }
-        .toast.info { background: #1a3c6e; color: #fff; }
-        .toast.warning { background: #e8a020; color: #1a1a1a; }
-        .toast.error { background: #d93025; color: #fff; }
-
-        .empty-state { text-align: center; padding: 48px 20px; color: #aaa; }
-        .empty-state .empty-icon { font-size: 56px; margin-bottom: 14px; opacity: 0.5; }
-
-        @media (max-width: 900px) {
-            .header h1 { font-size: 24px; }
-            .header .subtitle { font-size: 14px; }
-            .main-content { padding: 16px 12px; }
-            .task-bar { flex-direction: column; align-items: stretch; }
-            .add-student-form { flex-direction: column; align-items: stretch; min-width: auto; }
-        }
-    </style>
+    /* 任务详情美化 */
+    .task-detail-container { text-align: center; }
+    .task-detail-title { font-size: 28px; font-weight: 800; color: var(--primary-dark); margin-bottom: 20px; }
+    .task-detail-info { display: flex; justify-content: center; gap: 30px; margin-bottom: 20px; flex-wrap: wrap; }
+    .task-detail-info-item { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text); }
+    .task-detail-info-item .icon { font-size: 18px; color: var(--primary); }
+    .task-detail-desc { background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: 12px; padding: 18px 24px; margin-bottom: 20px; text-align: center; line-height: 1.6; color: var(--text); }
+    .task-detail-desc strong { display: block; margin-bottom: 8px; font-size: 16px; color: var(--primary-dark); }
+    .task-detail-image { text-align: center; margin-top: 10px; }
+    .task-detail-image img { max-width: 300px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); display: inline-block; }
+  </style>
 </head>
 <body>
+<div class="app">
+  <div class="title-section">
+    <h1>《UG建模》课程管理与评价平台</h1>
+    <p>嘉禾县职业中等专业学校 · 数控专业教研组</p>
+  </div>
 
-    <div class="container">
-        <div class="header">
-            <div class="icon-row"><span class="cube-icon">📐</span></div>
-            <h1>《UG建模》课程管理与评价平台</h1>
-            <p class="subtitle">嘉禾县职业中等专业学校 · 数控专业教研组</p>
-        </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="task">📌 本次任务</button>
+    <button class="tab-btn" data-tab="history">📊 学习历程</button>
+    <button class="tab-btn" data-tab="profile">📈 学生成长档案</button>
+    <button class="tab-btn" data-tab="community">🤝 学习共同体</button>
+  </div>
 
-        <div class="main-content">
-            <div class="task-bar">
-                <span class="task-label"><span class="dot"></span>当前任务</span>
-                <select class="task-select" id="taskSelect">
-                    <option value="">-- 请先添加任务 --</option>
-                </select>
-                <button class="btn btn-add" id="btnAddTask">＋ 添加任务</button>
-                <button class="btn btn-delete" id="btnDeleteTask" disabled>🗑 删除任务</button>
-            </div>
-
-            <div class="progress-section">
-                <span class="progress-label">📊 完成进度</span>
-                <div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar" style="width: 0%;"></div></div>
-                <span class="progress-count zero" id="progressCount">0 / 0</span>
-            </div>
-
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th class="col-id">学号</th>
-                            <th class="col-class">班级</th>
-                            <th class="col-name">姓名</th>
-                            <th class="col-gender">性别</th>
-                            <th class="col-status">完成状态</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody"></tbody>
-                </table>
-                <div class="empty-state" id="emptyState" style="display:none;">
-                    <div class="empty-icon">📋</div>
-                    <p>暂无学生数据</p>
-                </div>
-            </div>
-
-            <div class="bottom-section">
-                <div class="add-student-form" id="singleAddForm">
-                    <span class="form-label">➕ 单个添加：</span>
-                    <input type="text" class="input-id" id="inputId" placeholder="学号">
-                    <input type="text" class="input-class" id="inputClass" placeholder="班级">
-                    <input type="text" class="input-name" id="inputName" placeholder="姓名">
-                    <select class="select-gender" id="inputGender">
-                        <option value="">性别</option>
-                        <option value="男">男</option>
-                        <option value="女">女</option>
-                    </select>
-                    <button class="btn btn-add-student" id="btnAddStudent">添加学生</button>
-                </div>
-                <div class="import-area">
-                    <button class="btn btn-import" id="btnImport">📥 批量导入学生</button>
-                </div>
-            </div>
-        </div>
+  <!-- 本次任务 -->
+  <div id="tab-task" class="tab-content active">
+    <div class="card" style="text-align:center; background: linear-gradient(135deg, #f0f9ff, #e0f2fe); border:1px solid #bae6fd;">
+      <h3 style="justify-content:center;">⏱ 课堂计时器</h3>
+      <div class="timer-display" id="timerDisplay">00:00:00</div>
+      <div style="display:flex; justify-content:center; gap:15px;">
+        <button class="btn btn-primary" id="timerStart">▶ 开始</button>
+        <button class="btn btn-warning" id="timerPause">⏸ 暂停</button>
+        <button class="btn btn-outline" id="timerReset">↺ 重置</button>
+      </div>
     </div>
 
-    <div class="modal-overlay hidden" id="importModal">
-        <div class="modal-dialog">
-            <h3>📥 批量导入学生</h3>
-            <p class="modal-hint">每行一个学生，格式：<code>学号, 班级, 姓名, 性别</code></p>
-            <textarea id="importTextarea" placeholder="2024001, 数控2301班, 张三, 男&#10;2024002, 数控2301班, 李四, 女"></textarea>
-            <div class="modal-actions">
-                <button class="btn btn-cancel" id="btnCancelImport">取消</button>
-                <button class="btn btn-confirm" id="btnConfirmImport">确认导入</button>
-            </div>
+    <div class="card">
+      <div class="flex-row" style="justify-content:space-between;">
+        <h3>📋 当前任务</h3>
+        <div class="flex-row">
+          <select id="taskSelect"></select>
+          <button class="btn btn-primary" id="btnAddTask">＋ 新增任务</button>
+          <button class="btn btn-outline" id="btnEditTask">✏️ 编辑</button>
         </div>
+      </div>
+      <div id="taskDetail" class="hidden" style="margin-top:20px;"></div>
+      <button class="btn btn-warning" id="btnScoreCriteria" style="margin-top:15px;">⚙️ 设置评分标准</button>
     </div>
 
-    <div id="toastContainer"></div>
+    <div class="flex-row">
+      <div class="card" style="flex:2; background: linear-gradient(135deg, #f9fafb, #f3f4f6); align-self:stretch;">
+        <h3>👥 学生完成情况</h3>
+        <div class="grid-3" id="studentGrid"></div>
+      </div>
+      <div class="card" style="flex:1; min-width:300px; max-width:360px; background: linear-gradient(135deg, #fff9db, #fef3c7); align-self:stretch;">
+        <h3>🏆 排行榜</h3>
+        <div class="rank-grid rank-header">
+          <span style="text-align:center;">排名</span>
+          <span>姓名</span>
+          <span style="text-align:center;">得分</span>
+          <span style="text-align:center;">用时</span>
+        </div>
+        <div id="rankList"></div>
+      </div>
+    </div>
+  </div>
 
-    <script>
-        // ========== 唯一的 Supabase 客户端 ==========
-        const supabaseUrl = 'https://ldrgbrmzmrrvrjzwzudo.supabase.co';
-        const supabaseKey = 'sb_publishable_fePVeA6dTxCY0rxY9NM7Ww_N-SzuXao';
-        const myClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+  <!-- 学习历程 -->
+  <div id="tab-history" class="tab-content">
+    <div class="card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe);">
+      <div class="flex-row" style="justify-content:space-between;">
+        <h3>📜 各任务完成一览</h3>
+        <button class="btn btn-primary" id="btnExportHistory">📥 导出全部</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+    <div class="card hidden" id="historyDetail" style="background: #ffffff;">
+      <div style="display:flex; justify-content:space-between;">
+        <h3 id="historyDetailTitle">📈 任务详情</h3>
+        <button class="btn btn-sm btn-outline" id="btnExportSingle">导出此任务</button>
+      </div>
+      <div class="flex-row" style="margin-top:20px;">
+        <div style="flex:1;"><canvas id="radarChart"></canvas></div>
+        <div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+          <div class="stat-card" style="flex:none; display:block;">
+            <div style="font-weight:600; margin-bottom:10px;">📊 各维度平均分</div>
+            <div id="dimBarsContainer"></div>
+          </div>
+          <div class="stat-card"><div class="icon">🎯</div><div><div>平均分</div><div style="font-size:24px; font-weight:800;" id="avgScore"></div></div></div>
+          <div class="stat-card"><div class="icon">✅</div><div><div>完成率</div><div style="font-size:24px; font-weight:800;" id="completionRate"></div></div></div>
+          <div class="stat-card"><div class="icon">⏱</div><div><div>平均用时</div><div style="font-size:24px; font-weight:800;" id="avgTime"></div></div></div>
+        </div>
+      </div>
+      <div style="margin-top:30px;">
+        <h4>✅ 已完成 ( <span id="completedCount"></span> 人 )</h4>
+        <div id="completedList" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
+        <h4 style="margin-top:20px;">⌛ 未完成 ( <span id="uncompletedCount"></span> 人 )</h4>
+        <div id="uncompletedList" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;"></div>
+      </div>
+      <div style="margin-top:30px;">
+        <h4>📋 每位同学得分详情</h4>
+        <div id="scoreDetailList" class="grid-2"></div>
+      </div>
+    </div>
+  </div>
 
-        // ========== 全局状态 ==========
-        let tasks = [];
-        let students = [];
-        let completions = {};
-        let currentTask = null;
+  <!-- 学生成长档案 -->
+  <div id="tab-profile" class="tab-content">
+    <div class="profile-section">
+      <div class="profile-left">
+        <div style="margin-bottom:15px;">
+          <h3>👨‍🎓 学生名单</h3>
+          <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <button class="btn btn-sm btn-outline" id="btnShowAddStudent">➕ 添加</button>
+            <button class="btn btn-sm btn-outline" id="btnBatchImport">📥 批量导入</button>
+          </div>
+          <div id="addStudentForm" class="hidden" style="margin-bottom:10px; padding:10px; background:white; border-radius:8px;">
+            <input type="text" id="newStudentId" placeholder="学号" style="width:80px; margin:3px;">
+            <input type="text" id="newStudentClass" placeholder="班级" style="width:80px; margin:3px;">
+            <input type="text" id="newStudentName" placeholder="姓名" style="width:80px; margin:3px;">
+            <select id="newStudentGender" style="margin:3px;"><option value="男">男</option><option value="女">女</option></select>
+            <button class="btn btn-sm btn-primary" id="btnAddSingleStudent">确认</button>
+          </div>
+          <div id="importOptions" class="hidden" style="margin-bottom:10px;">
+            <button class="btn btn-sm btn-outline" id="btnDownloadTemplate">⬇️ 模板</button>
+            <label class="btn btn-sm btn-outline">上传CSV <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleCSVUpload(event)"></label>
+          </div>
+        </div>
+        <div id="studentCardList" style="flex:1; overflow-y:auto;"></div>
+      </div>
+      <div class="profile-right" id="profileRight">
+        <h3>📊 个人表现</h3>
+        <div id="studentProfileDetail"><p style="color:#94a3b8;">← 点击左侧学生查看档案</p></div>
+      </div>
+    </div>
+  </div>
 
-        const $ = (id) => document.getElementById(id);
+  <!-- 学习共同体 -->
+  <div id="tab-community" class="tab-content">
+    <div class="card" style="background: linear-gradient(135deg, #f0f9ff, #e0f2fe);">
+      <h3>💡 学习共同体说明</h3>
+      <div style="white-space: pre-wrap; line-height:1.8; font-size:15px;">
+        <strong>什么是学习共同体？</strong>
+        学习共同体是指在建模课程中将班级划分为互助小组，让学得快、掌握好的同学主动帮助暂时跟不上的同学，形成“人人教、人人学”的合作氛围。
+        <strong>其作用在于：</strong>
+        · 助人者通过讲解示范能加深对建模操作的理解，巩固技能
+        · 受助者遇到问题能及时得到帮助，避免掉队
+        · 全班整体学习效率提升，团队意识和成就感也随之增强
+        <strong>具体实施方式：</strong>
+        · 上机练习时相邻同学自然组成“1+1”互助对子，也可自愿组合
+        · 学得快的同学主动示范、指出问题，学得慢的同学大胆提问
+        · 老师定期表扬“最佳搭档”，并将互助表现纳入平时分
+        <em>一个人可能走得快，一群人才能走得远，让我们一起成长。</em>
+      </div>
+    </div>
 
-        // ========== 辅助函数 ==========
-        function showToast(message, type = 'info') {
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.textContent = message;
-            $('toastContainer').appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.35s';
-                setTimeout(() => toast.remove(), 350);
-            }, 2200);
-        }
+    <div class="card" style="background: linear-gradient(135deg, #f9fafb, #ffffff);">
+      <h3>🔗 编辑共同体</h3>
+      <div class="flex-row">
+        <select id="helperSelect"></select>
+        <span>➡️ 帮助</span>
+        <select id="helpedSelect"></select>
+        <button class="btn btn-primary" id="btnAddPair">添加结对</button>
+      </div>
+      <div id="pairList" class="pair-grid" style="margin-top:20px;"></div>
+    </div>
+  </div>
+</div>
 
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
+<!-- 弹窗：新增/编辑任务 -->
+<div id="taskModal" class="modal hidden">
+  <div class="modal-content">
+    <span class="modal-close" id="closeTaskModal">&times;</span>
+    <h3 id="taskModalTitle">新增任务</h3>
+    <div class="form-row"><label>任务名称</label><input type="text" id="taskNameInput" style="flex:1;"></div>
+    <div class="form-row"><label>推荐时间(分)</label><input type="number" id="taskTimeInput" value="30" style="flex:1;"></div>
+    <div class="form-row"><label>上课时间</label><input type="datetime-local" id="taskClassTimeInput" style="flex:1;"></div>
+    <div class="form-row"><label>任务说明</label><textarea id="taskDescInput" rows="3" style="flex:1;"></textarea></div>
+    <div class="form-row">
+      <label>任务图片</label>
+      <div style="flex:1; display:flex; flex-direction:column; gap:8px;">
+        <div class="img-upload-area">
+          <input type="text" id="taskImgInput" placeholder="图片链接（可选）" style="flex:1;">
+          <input type="file" id="taskImageFile" accept="image/*" style="display:none;">
+          <button type="button" class="btn btn-sm btn-outline" id="btnSelectImage">📷 选择图片</button>
+          <span id="uploadStatus" style="font-size:13px; color:var(--text-secondary);"></span>
+        </div>
+        <img id="imgPreview" class="img-preview" src="#" alt="预览" style="display:none;">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; margin-top:20px;">
+      <button class="btn btn-danger btn-sm hidden" id="btnDeleteTask">🗑 删除</button>
+      <button class="btn btn-primary" id="saveTaskBtn">保存</button>
+    </div>
+  </div>
+</div>
 
-        // ========== 数据加载 ==========
-        async function loadFromCloud() {
-            const { data: taskData } = await myClient.from('tasks').select('name');
-            if (taskData) tasks = taskData.map(t => t.name);
+<!-- 弹窗：评分 -->
+<div id="scoreModal" class="modal hidden">
+  <div class="modal-content">
+    <span class="modal-close" id="closeScoreModal">&times;</span>
+    <h3>⭐ 为 <span id="scoreStudentName"></span> 打分</h3>
+    <div id="scoreDimensions"></div>
+    <div class="form-row" style="margin-top:15px;">
+      <label>实际用时(分)</label>
+      <input type="number" id="scoreTimeUsed" step="0.1" value="0" style="flex:1;">
+    </div>
+    <p style="font-size:18px; margin:15px 0;">总分：<strong id="totalScoreDisplay">0</strong></p>
+    <div style="display:flex; justify-content:space-between;">
+      <button class="btn btn-danger btn-sm" id="btnCancelCompletion">取消完成</button>
+      <button class="btn btn-success" id="submitScoreBtn">提交评分</button>
+    </div>
+  </div>
+</div>
 
-            const { data: stuData } = await myClient.from('students').select('*');
-            if (stuData) students = stuData.map(s => ({
-                id: s.student_id,
-                class: s.class || '',
-                name: s.name,
-                gender: s.gender
-            }));
+<!-- 弹窗：评分标准 -->
+<div id="criteriaModal" class="modal hidden">
+  <div class="modal-content">
+    <span class="modal-close" id="closeCriteriaModal">&times;</span>
+    <h3>🔩 评分标准设置</h3>
+    <table class="criteria-table">
+      <thead><tr><th>维度</th><th>名称</th><th>占比 (%)</th><th>默认分</th></tr></thead>
+      <tbody id="criteriaTableBody"></tbody>
+    </table>
+    <button class="btn btn-primary" id="saveCriteriaBtn">保存</button>
+  </div>
+</div>
 
-            if (currentTask) {
-                const { data: compData } = await myClient
-                    .from('completions')
-                    .select('student_id, is_completed')
-                    .eq('task_name', currentTask);
-                if (compData) {
-                    completions[currentTask] = {};
-                    compData.forEach(c => completions[currentTask][c.student_id] = c.is_completed);
-                }
-            }
-        }
+<!-- 弹窗：编辑学生 -->
+<div id="editStudentModal" class="modal hidden">
+  <div class="modal-content">
+    <span class="modal-close" id="closeEditStudentModal">&times;</span>
+    <h3>✏️ 编辑学生信息</h3>
+    <div class="form-row"><label>学号</label><input type="text" id="editStudentId" style="flex:1;"></div>
+    <div class="form-row"><label>姓名</label><input type="text" id="editStudentName" style="flex:1;"></div>
+    <div class="form-row"><label>班级</label><input type="text" id="editStudentClass" style="flex:1;"></div>
+    <div class="form-row"><label>性别</label><select id="editStudentGender" style="flex:1;"><option value="男">男</option><option value="女">女</option></select></div>
+    <div style="display:flex; justify-content:space-between; margin-top:20px;">
+      <button class="btn btn-danger btn-sm" id="btnDeleteStudent">🗑 删除</button>
+      <div>
+        <button class="btn btn-outline btn-sm" style="margin-right:10px;" onclick="$('editStudentModal').classList.add('hidden')">取消</button>
+        <button class="btn btn-primary" id="saveEditStudentBtn">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // ==================== 初始化 Supabase ====================
+  const supabaseUrl = 'https://ldrgbrmzmrrvrjzwzudo.supabase.co';
+  const supabaseKey = 'sb_publishable_fePVeA6dTxCY0rxY9NM7Ww_N-SzuXao';
+  const myClient = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-        // ========== 界面渲染 ==========
-        function renderTaskSelect() {
-            const select = $('taskSelect');
-            select.innerHTML = '';
-            if (tasks.length === 0) {
-                const opt = document.createElement('option');
-                opt.value = '';
-                opt.textContent = '-- 请先添加任务 --';
-                select.appendChild(opt);
-            } else {
-                tasks.forEach(name => {
-                    const opt = document.createElement('option');
-                    opt.value = name;
-                    opt.textContent = name;
-                    select.appendChild(opt);
-                });
-                if (currentTask && tasks.includes(currentTask)) {
-                    select.value = currentTask;
-                } else if (tasks.length > 0) {
-                    select.value = tasks[0];
-                    currentTask = tasks[0];
-                } else {
-                    currentTask = null;
-                }
-            }
-            $('btnDeleteTask').disabled = !currentTask;
-        }
+  // ==================== 全局状态 ====================
+  let tasks = [], students = [], scoreCriteria = [], partnerships = [];
+  let currentTask = null;
+  let completions = {};
+  let timerInterval, timerSeconds = 0, timerRunning = false;
+  let currentHistoryTask = null;
+  let editingOldStudentId = null;
+  // 学生成绩缓存（提升档案页切换速度）
+  let studentScoresCache = null;   // { [studentId]: scores[] }
 
-        function renderTable() {
-            const tbody = $('tableBody');
-            tbody.innerHTML = '';
-            if (students.length === 0) {
-                $('emptyState').style.display = 'block';
-                document.querySelector('.table-wrapper table').style.display = 'none';
-                return;
-            }
-            $('emptyState').style.display = 'none';
-            document.querySelector('.table-wrapper table').style.display = '';
-            students.forEach(s => {
-                const done = currentTask && completions[currentTask] && completions[currentTask][s.id];
-                const tr = document.createElement('tr');
-                if (done) tr.className = 'completed';
-                tr.innerHTML = `
-                    <td><strong>${escapeHtml(s.id)}</strong></td>
-                    <td>${escapeHtml(s.class)}</td>
-                    <td><span class="student-name" data-id="${s.id}">${escapeHtml(s.name)}</span></td>
-                    <td>${escapeHtml(s.gender)}</td>
-                    <td>${done ? '<span class="status-badge status-done"><span class="check-icon"></span> 已完成</span>' : '<span class="status-badge status-pending"><span class="dot-icon"></span> 未完成</span>'}</td>
-                `;
-                tr.addEventListener('click', (e) => {
-                    if (e.target.closest('.student-name')) return;
-                    const span = tr.querySelector('.student-name');
-                    if (span) toggleCompletion(span.dataset.id);
-                });
-                tr.style.cursor = 'pointer';
-                tbody.appendChild(tr);
-            });
-            document.querySelectorAll('.student-name').forEach(span => {
-                span.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    toggleCompletion(span.dataset.id);
-                });
-            });
-        }
+  const $ = id => document.getElementById(id);
+  const showToast = (msg, type='info') => {
+    const div = document.createElement('div');
+    div.style.cssText = `position:fixed; top:20px; left:50%; transform:translateX(-50%); padding:14px 28px; border-radius:30px; color:white; font-weight:bold; z-index:9999; background:${type==='success'?'#10b981':type==='error'?'#ef4444':'#3b82f6'}; box-shadow:0 8px 20px rgba(0,0,0,0.2);`;
+    div.textContent = msg;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 2500);
+  };
 
-        function updateProgress() {
-            const total = students.length;
-            if (!currentTask || total === 0) {
-                $('progressBar').style.width = '0%';
-                $('progressCount').textContent = '0 / 0';
-                $('progressCount').classList.add('zero');
-                return;
-            }
-            let done = 0;
-            students.forEach(s => {
-                if (completions[currentTask] && completions[currentTask][s.id]) done++;
-            });
-            const percent = Math.round((done / total) * 100);
-            $('progressBar').style.width = percent + '%';
-            $('progressCount').textContent = `${done} / ${total}`;
-            $('progressCount').classList.toggle('zero', done === 0);
-        }
+  // ==================== 标签切换 ====================
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      const tab = b.dataset.tab;
+      $(`tab-${tab}`).classList.add('active');
+      if(tab === 'task') renderTaskTab();
+      else if(tab === 'history') loadHistoryTab();
+      else if(tab === 'profile') loadProfileTab();
+      else if(tab === 'community') loadCommunityTab();
+    });
+  });
 
-        // ========== 核心操作 ==========
-        async function addTask() {
-            const name = prompt('请输入新任务名称：', '');
-            if (!name || !name.trim()) return;
-            const trimmed = name.trim();
-            if (tasks.includes(trimmed)) { showToast('任务已存在', 'warning'); return; }
-            const { error } = await myClient.from('tasks').insert({ name: trimmed });
-            if (error) { showToast('添加失败：' + error.message, 'error'); return; }
-            tasks.push(trimmed);
-            currentTask = trimmed;
-            renderTaskSelect();
-            renderTable();
-            updateProgress();
-            showToast('任务已添加', 'success');
-        }
+  // ==================== 计时器 ====================
+  function updateTimer() {
+    const h = Math.floor(timerSeconds/3600).toString().padStart(2,'0');
+    const m = Math.floor((timerSeconds%3600)/60).toString().padStart(2,'0');
+    const s = (timerSeconds%60).toString().padStart(2,'0');
+    $('timerDisplay').textContent = `${h}:${m}:${s}`;
+  }
+  $('timerStart').onclick = ()=>{ if(!timerRunning) { timerRunning=true; timerInterval=setInterval(()=>{timerSeconds++;updateTimer();},1000); } };
+  $('timerPause').onclick = ()=>{ clearInterval(timerInterval); timerRunning=false; };
+  $('timerReset').onclick = ()=>{ clearInterval(timerInterval); timerSeconds=0; timerRunning=false; updateTimer(); };
 
-        async function deleteTask() {
-            if (!currentTask) { showToast('没有可删除的任务', 'warning'); return; }
-            if (!confirm(`确定删除任务「${currentTask}」吗？`)) return;
-            const { error } = await myClient.from('tasks').delete().eq('name', currentTask);
-            if (error) { showToast('删除失败：' + error.message, 'error'); return; }
-            tasks = tasks.filter(t => t !== currentTask);
-            currentTask = tasks.length > 0 ? tasks[0] : null;
-            renderTaskSelect();
-            renderTable();
-            updateProgress();
-            showToast('任务已删除', 'info');
-        }
+  // ==================== 图片自动上传逻辑 ====================
+  const taskImageInput = document.getElementById('taskImgInput');
+  const fileInput = document.getElementById('taskImageFile');
+  const selectBtn = document.getElementById('btnSelectImage');
+  const uploadStatus = document.getElementById('uploadStatus');
+  const imgPreview = document.getElementById('imgPreview');
 
-        async function toggleCompletion(studentId) {
-            if (!currentTask) { showToast('请先选择一个任务', 'warning'); return; }
-            const currentStatus = completions[currentTask]?.[studentId] || false;
-            const newStatus = !currentStatus;
+  selectBtn.addEventListener('click', () => fileInput.click());
 
-            const { error } = await myClient.from('completions').upsert({
-                task_name: currentTask,
-                student_id: studentId,
-                is_completed: newStatus
-            }, { onConflict: 'task_name,student_id' });
-            if (error) { showToast('操作失败：' + error.message, 'error'); return; }
+  fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    // 显示本地预览
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      imgPreview.src = ev.target.result;
+      imgPreview.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
 
-            if (!completions[currentTask]) completions[currentTask] = {};
-            completions[currentTask][studentId] = newStatus;
-            renderTable();
-            updateProgress();
-            const stu = students.find(s => s.id === studentId);
-            const name = stu ? stu.name : studentId;
-            showToast(`${name}：${newStatus ? '已完成' : '未完成'}`, newStatus ? 'success' : 'info');
-        }
+    // 自动上传
+    uploadStatus.textContent = '上传中…';
+    const bucket = 'task-images';
+    const fileName = `${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
+    const { data, error } = await myClient.storage.from(bucket).upload(fileName, file, {
+      cacheControl: '3600',
+      upsert: false
+    });
+    if (error) {
+      uploadStatus.textContent = '上传失败';
+      showToast('图片上传失败：' + error.message, 'error');
+      return;
+    }
+    const { data: { publicUrl } } = myClient.storage.from(bucket).getPublicUrl(fileName);
+    taskImageInput.value = publicUrl;          // 自动填入链接
+    uploadStatus.textContent = '已上传';
+    imgPreview.src = publicUrl;               // 预览替换为正式链接
+  });
 
-        async function addSingleStudent() {
-            const id = $('inputId').value.trim();
-            const cls = $('inputClass').value.trim();
-            const name = $('inputName').value.trim();
-            const gender = $('inputGender').value;
-            if (!id || !name || !gender) { showToast('请填写完整信息', 'warning'); return; }
+  // ==================== 数据加载 ====================
+  async function loadBaseData() {
+    const [tRes, tiRes, sRes, criRes, pairRes] = await Promise.all([
+      myClient.from('tasks').select('*'), myClient.from('task_info').select('*'),
+      myClient.from('students').select('*'), myClient.from('score_criteria').select('*'),
+      myClient.from('partnerships').select('*')
+    ]);
+    const taskInfoMap = {};
+    (tiRes.data||[]).forEach(i => taskInfoMap[i.task_name] = i);
+    tasks = (tRes.data||[]).map(t => ({
+      ...t,
+      time_limit: taskInfoMap[t.name]?.time_limit || 30,
+      description: taskInfoMap[t.name]?.description || '',
+      image_url: taskInfoMap[t.name]?.image_url || '',
+      class_time: taskInfoMap[t.name]?.class_time || null
+    })).sort((a,b) => {
+      if(!a.class_time) return 1;
+      if(!b.class_time) return -1;
+      return new Date(a.class_time) - new Date(b.class_time);
+    });
 
-            const { error } = await myClient.from('students').upsert({
-                student_id: id, class: cls, name, gender
-            }, { onConflict: 'student_id' });
-            if (error) { showToast('添加失败：' + error.message, 'error'); return; }
+    students = (sRes.data||[]).map(s=>({ id:s.student_id, name:s.name, class:s.class, gender:s.gender }));
+    students.sort((a,b) => a.id.localeCompare(b.id, undefined, {numeric: true}));
+    scoreCriteria = criRes.data || [];
+    partnerships = pairRes.data || [];
+  }
 
-            const exist = students.find(s => s.id === id);
-            if (exist) {
-                exist.class = cls; exist.name = name; exist.gender = gender;
-            } else {
-                students.push({ id, class: cls, name, gender });
-            }
-            renderTable();
-            updateProgress();
-            $('inputId').value = ''; $('inputClass').value = ''; $('inputName').value = ''; $('inputGender').value = '';
-            $('inputId').focus();
-            showToast(exist ? '学生信息已更新' : '学生已添加', 'success');
-        }
+  async function loadCompletions(taskName) {
+    if (!taskName) return;
+    const comp = await myClient.from('student_scores').select('*').eq('task_name', taskName);
+    completions[taskName] = {};
+    (comp.data||[]).forEach(c => {
+      completions[taskName][c.student_id] = {
+        id:c.id, total_score:c.total_score, scores:c.scores,
+        completion_time:c.completion_time, time_used:c.time_used
+      };
+    });
+  }
 
-        async function batchImport(text) {
-            const lines = text.split('\n').filter(l => l.trim());
-            let count = 0;
-            for (let line of lines) {
-                const parts = line.split(',').map(p => p.trim());
-                if (parts.length < 4) continue;
-                const [id, cls, name, gender] = parts;
-                const { error } = await myClient.from('students').upsert({
-                    student_id: id, class: cls, name, gender
-                }, { onConflict: 'student_id' });
-                if (error) continue;
-                const exist = students.find(s => s.id === id);
-                if (exist) { exist.class = cls; exist.name = name; exist.gender = gender; }
-                else students.push({ id, class: cls, name, gender });
-                count++;
-            }
-            renderTable();
-            updateProgress();
-            showToast(`成功导入/更新 ${count} 名学生`, 'success');
-        }
+  // ==================== 本次任务渲染 ====================
+  function renderTaskTab() {
+    renderTaskSelect(); renderTaskDetail(); renderStudentGrid(); renderRanking();
+  }
+  function renderTaskSelect() {
+    const sel = $('taskSelect');
+    sel.innerHTML = tasks.length ? '' : '<option value="">暂无任务</option>';
+    tasks.forEach(t => { const o = document.createElement('option'); o.value=t.name; o.textContent=t.name; sel.appendChild(o); });
+    if(currentTask && tasks.some(t=>t.name===currentTask)) sel.value = currentTask;
+    else if(tasks.length) { sel.value = tasks[0].name; currentTask = tasks[0].name; }
+  }
 
-        // Modal 控制
-        function openModal() { $('importModal').classList.remove('hidden'); $('importTextarea').focus(); }
-        function closeModal() { $('importModal').classList.add('hidden'); }
+  // ★ 美化版任务详情渲染 ★
+  function renderTaskDetail() {
+    const detailDiv = $('taskDetail');
+    if(!currentTask) { detailDiv.innerHTML = ''; detailDiv.classList.add('hidden'); return; }
+    const t = tasks.find(t=>t.name===currentTask);
+    if(!t) { detailDiv.innerHTML = ''; detailDiv.classList.add('hidden'); return; }
+    detailDiv.classList.remove('hidden');
 
-        // ========== 事件绑定 ==========
-        $('btnAddTask').addEventListener('click', addTask);
-        $('btnDeleteTask').addEventListener('click', deleteTask);
-        $('taskSelect').addEventListener('change', async function() {
-            currentTask = this.value || null;
-            if (currentTask) {
-                const { data } = await myClient.from('completions')
-                    .select('student_id, is_completed').eq('task_name', currentTask);
-                if (data) {
-                    completions[currentTask] = {};
-                    data.forEach(c => completions[currentTask][c.student_id] = c.is_completed);
-                }
-            }
-            renderTable();
-            updateProgress();
-            $('btnDeleteTask').disabled = !currentTask;
+    const timeText = t.time_limit ? `${t.time_limit} 分钟` : '未设置';
+    const classTimeText = t.class_time ? new Date(t.class_time).toLocaleString('zh-CN', { hour12: false }) : '未设置';
+    const descText = t.description || '无';
+    const imgHtml = t.image_url ? `<div class="task-detail-image"><img src="${t.image_url}" alt="任务图片" style="max-width:300px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.1);"></div>` : '';
+
+    detailDiv.innerHTML = `
+      <div class="task-detail-container">
+        <div class="task-detail-title">${t.name}</div>
+        <div class="task-detail-info">
+          <div class="task-detail-info-item">
+            <span class="icon">⏳</span>
+            <span>推荐时间：${timeText}</span>
+          </div>
+          <div class="task-detail-info-item">
+            <span class="icon">📅</span>
+            <span>上课时间：${classTimeText}</span>
+          </div>
+        </div>
+        <div class="task-detail-desc">
+          <strong>📝 任务说明</strong>
+          <span>${descText.replace(/\n/g, '<br>')}</span>
+        </div>
+        ${imgHtml}
+      </div>
+    `;
+  }
+
+  function renderStudentGrid() {
+    const grid = $('studentGrid');
+    grid.innerHTML = '';
+    students.forEach(st => {
+      const comp = completions[currentTask]?.[st.id];
+      const box = document.createElement('div');
+      box.className = `student-box${comp ? ' completed' : ''}`;
+      box.innerHTML = `
+        <div style="font-size:12px; color:var(--text-secondary);">${st.class||''} · ${st.id}</div>
+        <strong>${st.name}</strong>
+        <div>${comp ? `<span style="color:var(--success);">${comp.total_score}分</span><br><small>${comp.time_used ? Math.floor(comp.time_used/60)+'分'+comp.time_used%60+'秒' : ''}</small>` : '<span style="color:#94a3b8;">未完成</span>'}</div>`;
+      box.addEventListener('click', ()=> openScoreModal(st.id, st.name, !!comp));
+      grid.appendChild(box);
+    });
+  }
+  function renderRanking() {
+    const list = $('rankList');
+    list.innerHTML = '';
+    if(!currentTask) return;
+    const arr = Object.entries(completions[currentTask]||{}).filter(([_,v])=>v).sort((a,b)=>(b[1].total_score||0)-(a[1].total_score||0));
+    const medals = ['🥇','🥈','🥉'];
+    arr.forEach(([sid, val], idx)=>{
+      const stu = students.find(s=>s.id===sid);
+      const div = document.createElement('div');
+      div.className = 'rank-item rank-grid';
+      div.innerHTML = `
+        <span style="text-align:center;">${idx<3 ? medals[idx] : (idx+1)}</span>
+        <span class="rank-name">${stu?.name||sid}</span>
+        <span style="text-align:center;">${val.total_score}分</span>
+        <span style="text-align:center;">${val.time_used ? Math.floor(val.time_used/60)+'分'+val.time_used%60+'秒' : ''}</span>`;
+      list.appendChild(div);
+    });
+  }
+
+  // ==================== 评分弹窗 ====================
+  let scoringStudentId = null;
+  function openScoreModal(sid, sname, isEdit) {
+    scoringStudentId = sid;
+    $('scoreStudentName').textContent = sname;
+    $('scoreModal').classList.remove('hidden');
+    const container = $('scoreDimensions');
+    container.innerHTML = '';
+    scoreCriteria.forEach(c => {
+      const div = document.createElement('div');
+      div.className = 'slider-row';
+      div.innerHTML = `<label>${c.name} (${Math.round(c.weight*100)}%)</label>
+        <input type="range" min="0" max="100" value="${c.default_score||0}" data-dim="${c.name}" data-weight="${c.weight}">
+        <span>${c.default_score||0}</span>`;
+      container.appendChild(div);
+    });
+    const timeInput = $('scoreTimeUsed');
+    if (isEdit && completions[currentTask]?.[sid]) {
+      timeInput.value = (completions[currentTask][sid].time_used/60).toFixed(1);
+      if(completions[currentTask][sid].scores) {
+        container.querySelectorAll('input[type=range]').forEach(s => {
+          if(completions[currentTask][sid].scores[s.dataset.dim]) {
+            s.value = completions[currentTask][sid].scores[s.dataset.dim];
+            s.nextElementSibling.textContent = s.value;
+          }
         });
-        $('btnAddStudent').addEventListener('click', addSingleStudent);
-        $('btnImport').addEventListener('click', openModal);
-        $('btnCancelImport').addEventListener('click', closeModal);
-        $('btnConfirmImport').addEventListener('click', () => {
-            batchImport($('importTextarea').value);
-            closeModal();
-        });
-        $('importModal').addEventListener('click', (e) => {
-            if (e.target === $('importModal')) closeModal();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !$('importModal').classList.contains('hidden')) closeModal();
-        });
+      }
+    } else {
+      timeInput.value = timerSeconds ? (timerSeconds/60).toFixed(1) : '0';
+    }
+    container.querySelectorAll('input[type=range]').forEach(s => s.addEventListener('input', ()=>{
+      s.nextElementSibling.textContent = s.value;
+      updateTotalScore();
+    }));
+    $('btnCancelCompletion').classList.toggle('hidden', !isEdit);
+    updateTotalScore();
+  }
+  function updateTotalScore() {
+    let total = 0;
+    document.querySelectorAll('#scoreDimensions input[type=range]').forEach(s => total += parseFloat(s.value)*parseFloat(s.dataset.weight));
+    $('totalScoreDisplay').textContent = total.toFixed(1);
+  }
 
-        // ========== 启动 ==========
-        (async () => {
-            try {
-                await loadFromCloud();
-                if (tasks.length > 0) currentTask = tasks[0];
-                renderTaskSelect();
-                renderTable();
-                updateProgress();
-                console.log('✅ Supabase 平台已启动');
-            } catch (err) {
-                console.error('初始化失败:', err);
-                showToast('连接数据库失败，请检查网络或配置', 'error');
-            }
-        })();
-    </script>
-</body>
-</html>
+  $('submitScoreBtn').onclick = async () => {
+    const dims = {};
+    document.querySelectorAll('#scoreDimensions input[type=range]').forEach(s => dims[s.dataset.dim] = parseInt(s.value));
+    const total = parseFloat($('totalScoreDisplay').textContent);
+    const timeUsedMinutes = parseFloat($('scoreTimeUsed').value) || 0;
+    const timeUsedSeconds = Math.round(timeUsedMinutes * 60);
+    const data = { task_name: currentTask, student_id: scoringStudentId, scores: dims, total_score: total, completion_time: new Date().toISOString(), time_used: timeUsedSeconds };
+    const existing = completions[currentTask]?.[scoringStudentId];
+    if(existing?.id) await myClient.from('student_scores').update(data).eq('id', existing.id);
+    else await myClient.from('student_scores').insert(data);
+    $('scoreModal').classList.add('hidden');
+    await loadCompletions(currentTask);
+    studentScoresCache = null;
+    renderTaskTab();
+    showToast('评分已保存','success');
+  };
+  $('btnCancelCompletion').onclick = async () => {
+    if(!confirm('确定取消完成记录？')) return;
+    const existing = completions[currentTask]?.[scoringStudentId];
+    if(existing?.id) await myClient.from('student_scores').delete().eq('id', existing.id);
+    $('scoreModal').classList.add('hidden');
+    await loadCompletions(currentTask);
+    studentScoresCache = null;
+    renderTaskTab();
+    showToast('已取消','info');
+  };
+  document.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', ()=>b.closest('.modal').classList.add('hidden')));
+
+  /* ========== 第二部分结束 ========== */
+  /* 剩余功能（任务管理、评分标准、学习历程、学生成长档案、学习共同体、启动）将在第三部分提供。 */
+  // ==================== 任务管理 ====================
+  $('btnEditTask').onclick = () => {
+    if(!currentTask) return;
+    const t = tasks.find(t=>t.name===currentTask);
+    $('taskModalTitle').textContent = '编辑任务';
+    $('taskNameInput').value = t.name;
+    $('taskTimeInput').value = t.time_limit;
+    $('taskClassTimeInput').value = t.class_time ? new Date(t.class_time).toISOString().slice(0,16) : '';
+    $('taskDescInput').value = t.description||'';
+    $('taskImgInput').value = t.image_url||'';
+    uploadStatus.textContent = '';
+    imgPreview.style.display = 'none';
+    if(t.image_url) {
+      imgPreview.src = t.image_url;
+      imgPreview.style.display = 'block';
+    }
+    $('btnDeleteTask').classList.remove('hidden');
+    $('taskModal').classList.remove('hidden');
+  };
+  $('btnAddTask').onclick = () => {
+    $('taskModalTitle').textContent = '新增任务';
+    $('taskNameInput').value=''; $('taskTimeInput').value='30'; $('taskClassTimeInput').value='';
+    $('taskDescInput').value=''; $('taskImgInput').value='';
+    uploadStatus.textContent = '';
+    imgPreview.style.display = 'none';
+    $('btnDeleteTask').classList.add('hidden');
+    $('taskModal').classList.remove('hidden');
+  };
+
+  $('saveTaskBtn').onclick = async () => {
+    try {
+      const name = $('taskNameInput').value.trim();
+      if (!name) return showToast('请输入任务名称', 'warning');
+      const time_limit = parseInt($('taskTimeInput').value) || 30;
+      const class_time = $('taskClassTimeInput').value ? new Date($('taskClassTimeInput').value).toISOString() : null;
+      const desc = $('taskDescInput').value.trim();
+      const img = $('taskImgInput').value.trim();   // 可能来自手动输入或自动上传
+
+      const { error: taskError } = await myClient.from('tasks').upsert({ name }, { onConflict: 'name' });
+      if (taskError) { showToast('任务保存失败：' + taskError.message, 'error'); return; }
+
+      const { error: infoError } = await myClient.from('task_info').upsert(
+        { task_name: name, time_limit, class_time, description: desc, image_url: img },
+        { onConflict: 'task_name' }
+      );
+      if (infoError) { showToast('任务信息保存失败：' + infoError.message, 'error'); return; }
+
+      $('taskModal').classList.add('hidden');
+      await loadBaseData();
+      if (!currentTask) currentTask = tasks.length ? tasks[0].name : null;
+      if (currentTask) await loadCompletions(currentTask);
+      renderTaskTab();
+      showToast('任务已保存', 'success');
+    } catch (err) {
+      console.error(err);
+      showToast('保存失败', 'error');
+    }
+  };
+
+  $('btnDeleteTask').onclick = async () => {
+    if (!currentTask) return;
+    if (!confirm(`确定要删除任务“${currentTask}”吗？此操作不可恢复。`)) return;
+    try {
+      const { error } = await myClient.from('tasks').delete().eq('name', currentTask);
+      if (error) { showToast('删除失败：' + error.message, 'error'); return; }
+      $('taskModal').classList.add('hidden');
+      await loadBaseData();
+      currentTask = tasks.length ? tasks[0].name : null;
+      if (currentTask) await loadCompletions(currentTask);
+      renderTaskTab();
+      showToast('任务已删除', 'info');
+    } catch (err) {
+      console.error(err);
+      showToast('删除失败', 'error');
+    }
+  };
+
+  // ==================== 评分标准 ====================
+  $('btnScoreCriteria').onclick = openCriteriaModal;
+  function openCriteriaModal() {
+    const tbody = $('criteriaTableBody');
+    tbody.innerHTML = '';
+    scoreCriteria.forEach((c,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>维度${i+1}</td><td><input type="text" value="${c.name}" class="crit-name"></td>
+        <td><input type="number" value="${(c.weight*100).toFixed(0)}" min="0" max="100" class="crit-weight">%</td>
+        <td><input type="number" value="${c.default_score||0}" min="0" max="100" class="crit-default"></td>`;
+      tbody.appendChild(tr);
+    });
+    $('criteriaModal').classList.remove('hidden');
+  }
+  $('saveCriteriaBtn').onclick = async () => {
+    const rows = document.querySelectorAll('#criteriaTableBody tr');
+    const newData = [];
+    rows.forEach(row => {
+      const name = row.querySelector('.crit-name').value;
+      const weight = parseFloat(row.querySelector('.crit-weight').value)/100;
+      const def = parseInt(row.querySelector('.crit-default').value)||0;
+      if(name) newData.push({name, weight, default_score:def});
+    });
+    await myClient.from('score_criteria').delete().neq('id',0);
+    for(let c of newData) await myClient.from('score_criteria').insert(c);
+    await loadBaseData();
+    $('criteriaModal').classList.add('hidden');
+  };
+
+  // ==================== 学习历程 ====================
+  async function loadHistoryTab() {
+    const container = $('historyList');
+    container.innerHTML = '';
+    const {data:scores} = await myClient.from('student_scores').select('*');
+    const stats = {};
+    (scores||[]).forEach(s => {
+      if(!stats[s.task_name]) stats[s.task_name] = {scores:[], times:[], count:0, timeUsed:[]};
+      stats[s.task_name].scores.push(s.total_score);
+      stats[s.task_name].count++;
+      if(s.time_used) stats[s.task_name].timeUsed.push(s.time_used);
+    });
+    tasks.forEach(t => {
+      const s = stats[t.name] || {scores:[], count:0, timeUsed:[]};
+      const avg = s.scores.length ? (s.scores.reduce((a,b)=>a+b,0)/s.scores.length).toFixed(1) : '-';
+      const avgTime = s.timeUsed.length ? s.timeUsed.reduce((a,b)=>a+b,0)/s.timeUsed.length : 0;
+      const div = document.createElement('div');
+      div.style.cssText = 'padding:14px; margin:8px 0; background:#f8fafc; border-radius:10px; cursor:pointer;';
+      div.innerHTML = `<strong>${t.name}</strong> | 🎯${avg} | ⏱${avgTime ? Math.floor(avgTime/60)+'分'+Math.round(avgTime%60)+'秒' : '-'} | 👥${s.count}`;
+      div.addEventListener('click', ()=> showHistoryDetail(t.name));
+      container.appendChild(div);
+    });
+  }
+
+  async function showHistoryDetail(taskName) {
+    currentHistoryTask = taskName;
+    const {data:scores} = await myClient.from('student_scores').select('*').eq('task_name', taskName);
+    const all = students;
+    const completed = (scores||[]).map(s => {
+      const stu = all.find(st=>st.id===s.student_id);
+      return {...s, name: stu?.name||s.student_id};
+    }).sort((a,b)=>(b.total_score||0)-(a.total_score||0)||(a.time_used||9999)-(b.time_used||9999));
+    const completedIds = completed.map(s=>s.student_id);
+    const uncompleted = all.filter(s=>!completedIds.includes(s.id));
+    $('historyDetail').classList.remove('hidden');
+    $('historyDetailTitle').textContent = `📈 ${taskName}`;
+    const avg = completed.length ? (completed.reduce((a,b)=>a+b.total_score,0)/completed.length).toFixed(1) : 0;
+    const rate = all.length ? ((completed.length/all.length)*100).toFixed(0) : 0;
+    const avgTime = completed.filter(s=>s.time_used).reduce((a,b)=>a+b.time_used,0) / (completed.filter(s=>s.time_used).length||1);
+    $('avgScore').textContent = avg;
+    $('completionRate').textContent = rate+'%';
+    $('avgTime').textContent = avgTime ? `${Math.floor(avgTime/60)}分${Math.round(avgTime%60)}秒` : '0分0秒';
+    $('completedCount').textContent = completed.length;
+    $('uncompletedCount').textContent = uncompleted.length;
+    $('completedList').innerHTML = completed.map(s => `<span class="completed-student-chip">${s.name} (${s.total_score}分)</span>`).join('');
+    $('uncompletedList').innerHTML = uncompleted.map(s => `<span class="completed-student-chip" style="background:#fee2e2; color:#991b1b;">${s.name}</span>`).join('');
+    const detailContainer = $('scoreDetailList');
+    detailContainer.innerHTML = completed.map((s, idx) => {
+      let dimsHTML = '';
+      if(s.scores) dimsHTML = Object.entries(s.scores).map(([k,v]) => `<span>${k}: ${v}</span>`).join('');
+      return `<div style="padding:12px; background:#f8fafc; border-radius:10px;">
+        <div style="font-weight:bold; font-size:16px; color:var(--primary);">${idx+1}. ${s.name}</div>
+        <div style="font-size:13px; color:var(--text-secondary); margin:4px 0;">学号：${s.student_id}</div>
+        <div style="font-size:13px;">⏱ ${s.time_used ? Math.floor(s.time_used/60)+'分'+s.time_used%60+'秒' : '无'} | 📊 ${s.total_score}分</div>
+        <div class="score-detail-dims">${dimsHTML}</div>
+      </div>`;
+    }).join('');
+    const dims = scoreCriteria.map(c=>c.name);
+    const dimAvg = dims.map(dim => {
+      const vals = completed.filter(s=>s.scores&&s.scores[dim]).map(s=>s.scores[dim]);
+      return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
+    });
+    const ctx = $('radarChart').getContext('2d');
+    if(window.radarInst) window.radarInst.destroy();
+    window.radarInst = new Chart(ctx, {
+      type:'radar',
+      data:{labels:dims, datasets:[{label:taskName, data:dimAvg, backgroundColor:'rgba(59,130,246,0.2)', borderColor:'#3b82f6'}]},
+      options: { scales: { r: { pointLabels: { font: { size: 14 } } } } }
+    });
+    const dimBarsContainer = $('dimBarsContainer');
+    dimBarsContainer.innerHTML = dims.map((dim, i) => `
+      <div class="dim-bar-item">
+        <span style="width:80px; font-size:14px;">${dim}</span>
+        <div class="dim-bar-bg">
+          <div class="dim-bar-fill" style="width:${dimAvg[i]}%"></div>
+        </div>
+        <span style="width:40px; text-align:right;">${dimAvg[i].toFixed(1)}</span>
+      </div>
+    `).join('');
+  }
+
+  $('btnExportHistory').onclick = async () => {
+    const {data:scores} = await myClient.from('student_scores').select('*');
+    const rows = [['任务名称','学号','姓名','总分','用时(秒)']];
+    (scores||[]).forEach(s => {
+      const stu = students.find(st=>st.id===s.student_id);
+      rows.push([s.task_name, s.student_id, stu?.name||'', s.total_score, s.time_used||'']);
+    });
+    downloadCSV(rows.map(r=>r.join(',')).join('\n'), '全部任务.csv');
+  };
+  $('btnExportSingle').onclick = async () => {
+    if(!currentHistoryTask) return;
+    const {data:scores} = await myClient.from('student_scores').select('*').eq('task_name', currentHistoryTask);
+    const rows = [['学号','姓名','总分','用时(秒)']];
+    (scores||[]).forEach(s => {
+      const stu = students.find(st=>st.id===s.student_id);
+      rows.push([s.student_id, stu?.name||'', s.total_score, s.time_used||'']);
+    });
+    downloadCSV(rows.map(r=>r.join(',')).join('\n'), `${currentHistoryTask}.csv`);
+  };
+  function downloadCSV(csv, filename) {
+    const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+  }
+
+  // ==================== 学生成长档案（极速缓存版） ====================
+  async function ensureStudentScoresCache() {
+    if (studentScoresCache) return studentScoresCache;
+    const { data, error } = await myClient.from('student_scores').select('*');
+    if (error) { console.error(error); return {}; }
+    const cache = {};
+    (data||[]).forEach(item => {
+      if (!cache[item.student_id]) cache[item.student_id] = [];
+      cache[item.student_id].push(item);
+    });
+    studentScoresCache = cache;
+    return cache;
+  }
+
+  function loadProfileTab() {
+    renderStudentCardList();
+    ensureStudentScoresCache();
+  }
+
+  function renderStudentCardList() {
+    const list = $('studentCardList');
+    list.innerHTML = '';
+    students.forEach(s => {
+      const div = document.createElement('div');
+      div.style.cssText = 'padding:10px 12px; margin:6px 0; background:white; border-radius:8px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.04);';
+      div.innerHTML = `
+        <span onclick="showStudentProfile('${s.id}')" style="flex:1; cursor:pointer;">
+          <strong>${s.id}</strong> ${s.name} ${s.class||''}
+        </span>
+        <span class="edit-icon" onclick="openEditStudentModal('${s.id}')" title="编辑">✏️</span>`;
+      list.appendChild(div);
+    });
+  }
+
+  window.openEditStudentModal = (id) => {
+    const stu = students.find(s=>s.id===id);
+    if(!stu) return;
+    editingOldStudentId = id;
+    $('editStudentId').value = stu.id;
+    $('editStudentName').value = stu.name;
+    $('editStudentClass').value = stu.class || '';
+    $('editStudentGender').value = stu.gender;
+    $('editStudentModal').classList.remove('hidden');
+  };
+
+  $('saveEditStudentBtn').onclick = async () => {
+    const newId = $('editStudentId').value.trim();
+    const name = $('editStudentName').value.trim();
+    const cls = $('editStudentClass').value.trim();
+    const gender = $('editStudentGender').value;
+    if(!newId || !name) return showToast('学号和姓名必填','error');
+    if(newId === editingOldStudentId) {
+      await myClient.from('students').update({ student_id: newId, class: cls, name, gender }).eq('student_id', editingOldStudentId);
+    } else {
+      const { error } = await myClient.from('students').update({ student_id: newId, class: cls, name, gender }).eq('student_id', editingOldStudentId);
+      if(error) { showToast('更新失败，学号可能已存在','error'); return; }
+    }
+    await loadBaseData(); loadProfileTab();
+    $('editStudentModal').classList.add('hidden');
+    showToast('学生信息已更新','success');
+  };
+
+  $('btnDeleteStudent').onclick = async () => {
+    if(!editingOldStudentId || !confirm('确定删除该学生吗？相关数据也将删除。')) return;
+    await myClient.from('students').delete().eq('student_id', editingOldStudentId);
+    $('editStudentModal').classList.add('hidden');
+    await loadBaseData(); loadProfileTab();
+    showToast('学生已删除','info');
+  };
+
+  $('btnShowAddStudent').onclick = () => $('addStudentForm').classList.toggle('hidden');
+  $('btnAddSingleStudent').onclick = async () => {
+    const id=$('newStudentId').value.trim(), cls=$('newStudentClass').value.trim(), name=$('newStudentName').value.trim(), gender=$('newStudentGender').value;
+    if(!id||!name) return showToast('学号和姓名必填','error');
+    await myClient.from('students').upsert({student_id:id, class:cls, name, gender}, {onConflict:'student_id'});
+    await loadBaseData(); loadProfileTab();
+    $('addStudentForm').classList.add('hidden');
+    ['newStudentId','newStudentClass','newStudentName'].forEach(f=>$(f).value='');
+  };
+
+  $('btnBatchImport').onclick = () => $('importOptions').classList.toggle('hidden');
+  $('btnDownloadTemplate').onclick = () => downloadCSV('学号,班级,姓名,性别\n2024001,数控2301班,张三,男', '学生导入模板.csv');
+  window.handleCSVUpload = async (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const text = await file.text();
+    const lines = text.split('\n').filter(l=>l.trim());
+    for(let i=1; i<lines.length; i++) {
+      const parts = lines[i].split(',').map(p=>p.trim());
+      if(parts.length<4) continue;
+      await myClient.from('students').upsert({student_id:parts[0], class:parts[1], name:parts[2], gender:parts[3]}, {onConflict:'student_id'});
+    }
+    await loadBaseData(); loadProfileTab();
+    showToast('导入成功','success');
+    e.target.value = '';
+  };
+
+  async function getStudentScores(sid) {
+    if (studentScoresCache && studentScoresCache[sid]) return studentScoresCache[sid];
+    const { data } = await myClient.from('student_scores').select('*').eq('student_id', sid);
+    if (!studentScoresCache) studentScoresCache = {};
+    studentScoresCache[sid] = data || [];
+    return studentScoresCache[sid];
+  }
+
+  window.showStudentProfile = async (sid) => {
+    const stu = students.find(s=>s.id===sid);
+    if(!stu) return;
+    let scores = await getStudentScores(sid);
+    const detail = $('studentProfileDetail');
+    if(!scores.length) { detail.innerHTML = '<p>暂无记录</p>'; return; }
+
+    const taskOrderMap = {}; tasks.forEach((t, idx) => taskOrderMap[t.name] = idx);
+    scores.sort((a,b) => (taskOrderMap[a.task_name]||0) - (taskOrderMap[b.task_name]||0));
+
+    const totalScore = scores.reduce((a,b)=>a+b.total_score,0);
+    const avgScore = (totalScore / scores.length).toFixed(1);
+    const completionRate = ((scores.length / tasks.length)*100).toFixed(0);
+    const totalTime = scores.reduce((a,b)=>a+(b.time_used||0),0);
+    const avgTime = totalTime / scores.length;
+
+    let bestRank = Infinity;
+    for (let s of scores) {
+      const allScoresForTask = Object.values(studentScoresCache).flat().filter(x => x.task_name === s.task_name);
+      if (allScoresForTask.length === 0) continue;
+      const rankArr = allScoresForTask.sort((a,b) => b.total_score - a.total_score);
+      const idx = rankArr.findIndex(x => x.student_id === sid);
+      if (idx !== -1) bestRank = Math.min(bestRank, idx+1);
+    }
+    if (bestRank === Infinity) bestRank = '无';
+
+    let html = `
+      <div class="info-card">
+        <div class="name">${stu.name}</div>
+        <div class="detail">
+          <span>学号：${stu.id}</span>
+          <span>班级：${stu.class||'无'}</span>
+          <span>性别：${stu.gender}</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:15px; margin-bottom:20px;">
+        <div class="stat-card"><div class="icon">✅</div><div><div>完成率</div><div style="font-size:20px; font-weight:800;">${completionRate}%</div></div></div>
+        <div class="stat-card"><div class="icon">🎯</div><div><div>总平均分</div><div style="font-size:20px; font-weight:800;">${avgScore}</div></div></div>
+        <div class="stat-card"><div class="icon">⏱</div><div><div>平均用时</div><div style="font-size:20px; font-weight:800;">${avgTime ? Math.floor(avgTime/60)+'分'+Math.round(avgTime%60)+'秒' : '0'}</div></div></div>
+        <div class="stat-card"><div class="icon">🏆</div><div><div>最佳排名</div><div style="font-size:20px; font-weight:800;">${bestRank}</div></div></div>
+      </div>
+      <div class="charts-row">
+        <div><h4>得分变化</h4><canvas id="scoreTrendChart" height="160"></canvas></div>
+        <div><h4>排名变化</h4><canvas id="rankTrendChart" height="160"></canvas></div>
+      </div>
+      <div style="margin-top:20px;"><h4>能力雷达图</h4><canvas id="profileRadar" height="300"></canvas></div>
+      <div class="advice-box"><strong>📝 教学建议</strong><p style="margin-top:8px;"></p></div>
+      <div style="margin-top:20px;"><h4>各任务表现</h4><div id="taskPerformList"></div></div>`;
+    detail.innerHTML = html;
+
+    requestAnimationFrame(() => {
+      const labels = scores.map(s => s.task_name);
+      const scoreData = scores.map(s => s.total_score);
+      new Chart(document.getElementById('scoreTrendChart'), {
+        type: 'line', data: { labels, datasets: [{ label: '得分', data: scoreData, borderColor: '#3b82f6', tension:0.3, fill: false }] }, options: { responsive: true }
+      });
+
+      const rankData = scores.map(s => {
+        const allScoresForTask = Object.values(studentScoresCache).flat().filter(x => x.task_name === s.task_name);
+        if (allScoresForTask.length === 0) return null;
+        const sorted = allScoresForTask.sort((a,b) => b.total_score - a.total_score);
+        const idx = sorted.findIndex(x => x.student_id === sid);
+        return idx === -1 ? null : idx+1;
+      });
+      new Chart(document.getElementById('rankTrendChart'), {
+        type: 'line', data: { labels, datasets: [{ label: '排名', data: rankData, borderColor: '#f59e0b', tension:0.3, fill: false }] },
+        options: { responsive: true, scales: { y: { reverse: true, min: 1, ticks: { stepSize: 1 } } } }
+      });
+
+      const dims = scoreCriteria.map(c=>c.name);
+      const datasets = [];
+      if (scores.length >= 1) {
+        const first = scores[0];
+        if (first.scores) datasets.push({ label: '第一次', data: dims.map(d=>first.scores[d]||0), borderColor: '#ef4444', backgroundColor: 'transparent' });
+      }
+      const avgDims = dims.map(dim => {
+        const vals = scores.filter(s=>s.scores&&s.scores[dim]).map(s=>s.scores[dim]);
+        return vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
+      });
+      datasets.push({ label: '平均', data: avgDims, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.1)' });
+      const last = scores[scores.length-1];
+      if (last.scores && scores.length > 1) datasets.push({ label: '最后一次', data: dims.map(d=>last.scores[d]||0), borderColor: '#10b981', backgroundColor: 'transparent' });
+      new Chart(document.getElementById('profileRadar'), {
+        type: 'radar', data: { labels: dims, datasets }, options: { responsive: true, scales: { r: { beginAtZero: true, max: 100 } } }
+      });
+
+      const lowest = avgDims.map((val, idx) => ({val, idx})).sort((a,b) => a.val - b.val);
+      const topLow = lowest.slice(0,2);
+      const adviceBase = [
+        `该生在“${dims[topLow[0].idx]}”方面有较大提升空间，建议加强专项训练；同时，“${dims[topLow[1].idx]}”也需巩固。`,
+        `数据显示“${dims[topLow[0].idx]}”为薄弱环节，建议采用项目式学习；其次关注“${dims[topLow[1].idx]}”。`,
+        `该生整体不俗，但“${dims[topLow[0].idx]}”和“${dims[topLow[1].idx]}”两维度还需突破。`,
+        `建议重点培养“${dims[topLow[0].idx]}”能力，并兼顾“${dims[topLow[1].idx]}”的均衡发展。`
+      ];
+      const idx = Math.floor(Math.random() * adviceBase.length);
+      let advice = adviceBase[idx];
+      if (avgScore > 85) advice += '该生已具备较强的综合素养，可尝试更高挑战。';
+      else if (avgScore < 50) advice += '建议从基础开始，逐步建立信心。';
+      else advice += '继续努力，相信会有更大进步！';
+      const adviceP = document.querySelector('#studentProfileDetail .advice-box p');
+      if (adviceP) adviceP.textContent = advice;
+
+      const taskList = document.getElementById('taskPerformList');
+      if (taskList) {
+        taskList.innerHTML = scores.map(s => `
+          <div style="padding:10px; background:#f8fafc; border-radius:8px; margin-bottom:8px;">
+            <strong>${s.task_name}</strong> | ⏱ ${s.time_used ? Math.floor(s.time_used/60)+'分'+s.time_used%60+'秒' : '无'} | ⭐ ${s.total_score}分
+            ${s.scores ? '<div class="score-detail-dims">'+Object.entries(s.scores).map(([k,v])=>`<span>${k}: ${v}</span>`).join('')+'</div>' : ''}
+          </div>
+        `).join('');
+      }
+    });
+  };
+
+  // ==================== 学习共同体（按钮切换修复） ====================
+  function loadCommunityTab() {
+    $('helperSelect').innerHTML = $('helpedSelect').innerHTML = '';
+    students.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id;
+      o.textContent = `${s.id} ${s.name}`;
+      $('helperSelect').appendChild(o.cloneNode(true));
+      $('helpedSelect').appendChild(o.cloneNode(true));
+    });
+    renderPairList();
+  }
+
+  function renderPairList() {
+    const list = $('pairList');
+    list.innerHTML = '';
+    partnerships.forEach(p => {
+      const helper = students.find(s=>s.id===p.helper_id);
+      const helped = students.find(s=>s.id===p.helped_id);
+      const card = document.createElement('div');
+      card.className = `pair-card${p.is_excellent ? ' excellent' : ''}`;
+      card.dataset.id = p.id;
+      const btnText = p.is_excellent ? '取消优秀' : '设为优秀';
+      const btnClass = p.is_excellent ? 'btn-outline' : 'btn-success';
+      card.innerHTML = `
+        <span class="person">👩‍🏫</span>
+        <div style="flex:1; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+          <span><strong>${helper?.id||p.helper_id}</strong> ${helper?.name||''}</span>
+          <span style="color:var(--text-secondary);">➡️</span>
+          <span><strong>${helped?.id||p.helped_id}</strong> ${helped?.name||''}</span>
+          <span class="person">👨‍🎓</span>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center; margin-left:auto; flex-shrink:0;">
+          <span class="pair-badge ${p.is_excellent ? 'excellent' : ''}">${p.is_excellent ? '🌟 优秀' : ''}</span>
+          <button class="btn btn-sm pair-btn ${btnClass}" onclick="togglePair(${p.id},${p.is_excellent})">${btnText}</button>
+          <button class="btn btn-sm btn-danger pair-del" onclick="deletePair(${p.id})">删除</button>
+        </div>`;
+      list.appendChild(card);
+    });
+  }
+
+  window.togglePair = async (id, cur) => {
+    await myClient.from('partnerships').update({is_excellent:!cur}).eq('id', id);
+    const pair = partnerships.find(p => p.id === id);
+    if (pair) pair.is_excellent = !cur;
+    const card = document.querySelector(`.pair-card[data-id="${id}"]`);
+    if (card) {
+      card.classList.toggle('excellent');
+      const badge = card.querySelector('.pair-badge');
+      badge.classList.toggle('excellent');
+      badge.textContent = !cur ? '🌟 优秀' : '';
+      const btn = card.querySelector('.pair-btn');
+      if (!cur) {
+        btn.textContent = '取消优秀';
+        btn.className = 'btn btn-sm pair-btn btn-outline';
+        btn.setAttribute('onclick', `togglePair(${id},true)`);
+      } else {
+        btn.textContent = '设为优秀';
+        btn.className = 'btn btn-sm pair-btn btn-success';
+        btn.setAttribute('onclick', `togglePair(${id},false)`);
+      }
+    }
+  };
+
+  window.deletePair = async (id) => {
+    await myClient.from('partnerships').delete().eq('id', id);
+    partnerships = partnerships.filter(p => p.id !== id);
+    const card = document.querySelector(`.pair-card[data-id="${id}"]`);
+    if (card) card.remove();
+  };
+
+  $('btnAddPair').onclick = async () => {
+    const h1 = $('helperSelect').value, h2 = $('helpedSelect').value;
+    if (h1 === h2) return showToast('不能相同','error');
+    const { data } = await myClient.from('partnerships').insert({ helper_id:h1, helped_id:h2, is_excellent:false }).select();
+    if (data && data.length) {
+      partnerships.push(data[0]);
+      renderPairList();
+    } else {
+      await loadBaseData();
+      loadCommunityTab();
+    }
+    showToast('结对已添加','success');
+  };
+
+  $('taskSelect').onchange = async function() {
+    currentTask = this.value;
+    if(currentTask) await loadCompletions(currentTask);
+    renderTaskTab();
+  };
+
+  // ==================== 启动 ====================
+  (async ()=>{
+    await loadBaseData();
+    if(tasks.length) {
+      currentTask = tasks[0].name;
+      await loadCompletions(currentTask);
+    }
+    renderTaskTab();
+    loadHistoryTab();
+    loadProfileTab();
+    loadCommunityTab();
+  })();
+</script>
