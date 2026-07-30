@@ -451,6 +451,7 @@
     </div>
   </div>
 </div>
+
 <script>
   // ==================== 初始化 Supabase ====================
   const supabaseUrl = 'https://ldrgbrmzmrrvrjzwzudo.supabase.co';
@@ -465,7 +466,10 @@
   let currentHistoryTask = null;
   let editingOldStudentId = null;
   // 学生成绩缓存（提升档案页切换速度）
-  let studentScoresCache = null;   // { [studentId]: scores[] }
+  let studentScoresCache = null;
+
+  // 惰性加载标记：哪些标签页已经加载过
+  const tabLoaded = { task: false, history: false, profile: false, community: false };
 
   const $ = id => document.getElementById(id);
   const showToast = (msg, type='info') => {
@@ -476,7 +480,7 @@
     setTimeout(() => div.remove(), 2500);
   };
 
-  // ==================== 标签切换 ====================
+  // ==================== 标签切换（带惰性加载） ====================
   document.querySelectorAll('.tab-btn').forEach(b => {
     b.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
@@ -484,10 +488,29 @@
       b.classList.add('active');
       const tab = b.dataset.tab;
       $(`tab-${tab}`).classList.add('active');
-      if(tab === 'task') renderTaskTab();
-      else if(tab === 'history') loadHistoryTab();
-      else if(tab === 'profile') loadProfileTab();
-      else if(tab === 'community') loadCommunityTab();
+      // 惰性加载：只在第一次切换时加载对应数据
+      if (!tabLoaded[tab]) {
+        if(tab === 'task' && !tabLoaded.task) {
+          // task 已默认加载，但确保渲染
+          renderTaskTab();
+          tabLoaded.task = true;
+        } else if(tab === 'history' && !tabLoaded.history) {
+          loadHistoryTab();
+          tabLoaded.history = true;
+        } else if(tab === 'profile' && !tabLoaded.profile) {
+          loadProfileTab();
+          tabLoaded.profile = true;
+        } else if(tab === 'community' && !tabLoaded.community) {
+          loadCommunityTab();
+          tabLoaded.community = true;
+        }
+      } else {
+        // 已经加载过，直接重新渲染（可能数据有更新）
+        if(tab === 'task') renderTaskTab();
+        else if(tab === 'history') loadHistoryTab();
+        else if(tab === 'profile') loadProfileTab();
+        else if(tab === 'community') loadCommunityTab();
+      }
     });
   });
 
@@ -510,19 +533,18 @@
   const imgPreview = document.getElementById('imgPreview');
 
   selectBtn.addEventListener('click', () => fileInput.click());
-
+  let currentImageFile = null, isUploading = false;
   fileInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    // 显示本地预览
     const reader = new FileReader();
     reader.onload = (ev) => {
       imgPreview.src = ev.target.result;
       imgPreview.style.display = 'block';
     };
     reader.readAsDataURL(file);
-
-    // 自动上传
+    if (isUploading) return;
+    isUploading = true;
     uploadStatus.textContent = '上传中…';
     const bucket = 'task-images';
     const fileName = `${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
@@ -530,15 +552,16 @@
       cacheControl: '3600',
       upsert: false
     });
+    isUploading = false;
     if (error) {
       uploadStatus.textContent = '上传失败';
       showToast('图片上传失败：' + error.message, 'error');
       return;
     }
     const { data: { publicUrl } } = myClient.storage.from(bucket).getPublicUrl(fileName);
-    taskImageInput.value = publicUrl;          // 自动填入链接
+    taskImageInput.value = publicUrl;
     uploadStatus.textContent = '已上传';
-    imgPreview.src = publicUrl;               // 预览替换为正式链接
+    imgPreview.src = publicUrl;
   });
 
   // ==================== 数据加载 ====================
@@ -732,14 +755,13 @@
   };
   document.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', ()=>b.closest('.modal').classList.add('hidden')));
 
-  /* ========== 第二部分结束 ========== */
-  /* 剩余功能（任务管理、评分标准、学习历程、学生成长档案、学习共同体、启动）将在第三部分提供。 */
-  // ==================== 任务管理 ====================
+    // ==================== 任务管理（支持修改任务名称，重命名不丢数据） ====================
   $('btnEditTask').onclick = () => {
     if(!currentTask) return;
     const t = tasks.find(t=>t.name===currentTask);
     $('taskModalTitle').textContent = '编辑任务';
     $('taskNameInput').value = t.name;
+    $('taskNameInput').readOnly = false;   // 允许修改名称
     $('taskTimeInput').value = t.time_limit;
     $('taskClassTimeInput').value = t.class_time ? new Date(t.class_time).toISOString().slice(0,16) : '';
     $('taskDescInput').value = t.description||'';
@@ -755,7 +777,8 @@
   };
   $('btnAddTask').onclick = () => {
     $('taskModalTitle').textContent = '新增任务';
-    $('taskNameInput').value=''; $('taskTimeInput').value='30'; $('taskClassTimeInput').value='';
+    $('taskNameInput').value=''; $('taskNameInput').readOnly = false;
+    $('taskTimeInput').value='30'; $('taskClassTimeInput').value='';
     $('taskDescInput').value=''; $('taskImgInput').value='';
     uploadStatus.textContent = '';
     imgPreview.style.display = 'none';
@@ -770,16 +793,44 @@
       const time_limit = parseInt($('taskTimeInput').value) || 30;
       const class_time = $('taskClassTimeInput').value ? new Date($('taskClassTimeInput').value).toISOString() : null;
       const desc = $('taskDescInput').value.trim();
-      const img = $('taskImgInput').value.trim();   // 可能来自手动输入或自动上传
+      const img = $('taskImgInput').value.trim();
 
-      const { error: taskError } = await myClient.from('tasks').upsert({ name }, { onConflict: 'name' });
-      if (taskError) { showToast('任务保存失败：' + taskError.message, 'error'); return; }
+      // 判断是否为编辑模式且任务名称改变了
+      if (currentTask && currentTask !== name) {
+        // 1. 插入新任务
+        const { error: insTaskErr } = await myClient.from('tasks').insert({ name });
+        if (insTaskErr) { showToast('任务保存失败：' + insTaskErr.message, 'error'); return; }
 
-      const { error: infoError } = await myClient.from('task_info').upsert(
-        { task_name: name, time_limit, class_time, description: desc, image_url: img },
-        { onConflict: 'task_name' }
-      );
-      if (infoError) { showToast('任务信息保存失败：' + infoError.message, 'error'); return; }
+        // 2. 更新 task_info 的记录（把旧任务名改成新任务名）
+        await myClient.from('task_info')
+          .update({ task_name: name, time_limit, class_time, description: desc, image_url: img })
+          .eq('task_name', currentTask);
+
+        // 3. 更新 student_scores 表中的任务名
+        await myClient.from('student_scores')
+          .update({ task_name: name })
+          .eq('task_name', currentTask);
+
+        // 4. 更新 partnerships 表中的任务名
+        await myClient.from('partnerships')
+          .update({ task_name: name })
+          .eq('task_name', currentTask);
+
+        // 5. 删除旧任务（此时已经没有记录引用它，不会级联删除）
+        await myClient.from('tasks').delete().eq('name', currentTask);
+
+        // 更新当前任务名称
+        currentTask = name;
+      } else {
+        // 名称未变或新增任务：直接 upsert
+        const { error: taskError } = await myClient.from('tasks').upsert({ name }, { onConflict: 'name' });
+        if (taskError) { showToast('任务保存失败：' + taskError.message, 'error'); return; }
+        const { error: infoError } = await myClient.from('task_info').upsert(
+          { task_name: name, time_limit, class_time, description: desc, image_url: img },
+          { onConflict: 'task_name' }
+        );
+        if (infoError) { showToast('任务信息保存失败：' + infoError.message, 'error'); return; }
+      }
 
       $('taskModal').classList.add('hidden');
       await loadBaseData();
@@ -1255,16 +1306,18 @@
     renderTaskTab();
   };
 
-  // ==================== 启动 ====================
+  // ==================== 启动（仅加载本次任务） ====================
   (async ()=>{
     await loadBaseData();
     if(tasks.length) {
       currentTask = tasks[0].name;
       await loadCompletions(currentTask);
     }
+    // 仅渲染本次任务，其他标签页延迟加载
     renderTaskTab();
-    loadHistoryTab();
-    loadProfileTab();
-    loadCommunityTab();
+    tabLoaded.task = true;
+    // 不再自动加载其他标签页
   })();
 </script>
+</body>
+</html>
